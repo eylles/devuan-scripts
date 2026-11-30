@@ -41,7 +41,7 @@ _update () {
             exit 1
         ;;
     esac
-    wget -c -P "$install_dir"/ --content-disposition "$URL"
+    wget -c -P "$install_dir"/ --content-disposition "$URL" -O "$install_dir"/discord-0.0.deb
 }
 
 _install () {

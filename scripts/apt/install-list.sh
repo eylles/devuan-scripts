@@ -295,6 +295,26 @@ fi
 
 
 case ${1} in
+    check)
+        if ! command -v apt-cache >/dev/null 2>&1; then
+            printf '%s\n' "Error: apt-cache not found." >&2
+            exit 1
+        fi
+        status=0
+        check_list "packages" $packages || status=1
+        check_list "graphics_drivers" $graphics_drivers || status=1
+        check_list "zsh" $zsh || status=1
+        check_list "console_prod" $console_prod || status=1
+        check_list "compression" $compression || status=1
+        check_list "min_setup" $min_setup || status=1
+        check_list "downloading" $downloading || status=1
+        check_list "vifm" $vifm || status=1
+        check_list "devuan_base" $devuan_base || status=1
+        check_list "printing" $printing || status=1
+        check_list "other" $other || status=1
+        check_list "flatpak" $flatpak || status=1
+        exit "$status"
+    ;;
     debug)
         echo "the following packages are to be installed:"
         echo "general:"

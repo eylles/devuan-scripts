@@ -271,6 +271,8 @@ case ${1} in
         echo "the following packages are to be installed:"
         echo "general:"
         echo $packages
+        echo "graphics drivers:"
+        echo $graphics_drivers
         echo "zsh:"
         echo $zsh
         echo "console productivity:"

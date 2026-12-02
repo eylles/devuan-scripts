@@ -165,7 +165,8 @@ build-essential
 netcat-openbsd
 inxi
 ffmpeg
-neofetch
+neowofetch
+fastfetch
 neovim
 mediainfo
 python3-pynvim

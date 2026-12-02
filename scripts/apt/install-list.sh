@@ -135,7 +135,7 @@ playerctl
 nsxiv
 picom
 rofi
-policykit-1-gnome
+mate-polkit
 gnome-keyring
 pulseaudio-utils
 awesome

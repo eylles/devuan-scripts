@@ -240,6 +240,34 @@ show_help () {
     printf '\t\t%-18s\t%s\n' "debian" "- all lists except printing, flatpak and devuan_base"
 }
 
+check_list () {
+    list_name="$1"
+    shift
+    missing_found=0
+
+    printf 'Checking %s:\n' "$list_name"
+    for pkg in "$@"; do
+        cand=$(apt-cache policy "$pkg" 2>/dev/null | awk '/Candidate:/ {print $2}')
+        if [ -z "$cand" ] || [ "$cand" = "(none)" ]; then
+            providers=$(apt-cache showpkg "$pkg" 2>/dev/null | awk '
+                /^Reverse Provides:/ { flag=1; next }
+                flag && NF { printf "%s ", $1 }
+            ')
+            if [ -n "$providers" ]; then
+                printf '  [VIRTUAL] %s -> provided by: %s\n' "$pkg" "$providers"
+            else
+                printf '  [MISSING] %s\n' "$pkg"
+            fi
+            missing_found=1
+        fi
+    done
+
+    if [ "$missing_found" -eq 0 ]; then
+        printf '  OK\n'
+    fi
+    return "$missing_found"
+}
+
 configdir="${XDG_CONFIG_HOME:-$HOME/.config}"
 
 UserID=$(id -u)

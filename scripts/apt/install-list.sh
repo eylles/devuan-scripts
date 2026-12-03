@@ -227,6 +227,7 @@ show_help () {
     printf '\t\t%-18s\t%-18s\n' "\$flatpak" "flatpak"
     printf '\t\t%-18s\t%-18s\n' "\$graphics_drivers" "graphics-drivers"
     printf '\t\t%-18s\t%-18s\n' "\$devuan_base" "devuan-base"
+    printf '\t\t%-18s\t%-18s\n' "\$common_base" "common"
     printf '\t%s\n' "to modify the lists write a file to \$XDG_CONFIG_HOME/install-list/proglist"
     printf '\t%s\n' "and inside write the modified program lists in one of the following formats:"
     printf '\t%s\n' "to append to the default lists:"
@@ -416,11 +417,15 @@ case ${1} in
                 $other
                 $graphics_drivers
                 $devuan_base
+                $common_base
                 "
                 apt $apt_act $tosintall
             ;;
             general)
                 apt $apt_act $packages
+            ;;
+            common)
+                apt $apt_act $common_base
             ;;
             zsh)
                 apt $apt_act $zsh

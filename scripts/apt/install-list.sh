@@ -335,6 +335,8 @@ case ${1} in
         echo $vifm
         echo "devuan:"
         echo $devuan_base
+        echo "common:"
+        echo $common_base
         echo "printing and scanning support:"
         echo $printing
         echo "others:"
@@ -375,6 +377,7 @@ case ${1} in
                 $other
                 $flatpak
                 $graphics_drivers
+                $common_base
                 $devuan_base
                 "
                 apt $apt_act $tosintall
@@ -390,12 +393,14 @@ case ${1} in
                 $vifm
                 $other
                 $graphics_drivers
+                $common_base
                 "
                 apt $apt_act $tosintall
             ;;
             devuan-base|devuan_base)
                 tosintall="
                 $devuan_base
+                $common_base
                 "
                 apt $apt_act $tosintall
             ;;

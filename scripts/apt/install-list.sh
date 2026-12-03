@@ -203,7 +203,7 @@ get_header_comment () {
 
 show_usage () {
     printf '%s\n'   "Usage:"
-    printf '\t%s\n' "${myname} debug | help | install [LIST] | reinstall [LIST]"
+    printf '\t%s\n' "${myname} check | debug | help | install [LIST] | reinstall [LIST]"
 }
 
 # Usage: show_help

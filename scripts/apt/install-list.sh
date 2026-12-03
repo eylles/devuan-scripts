@@ -64,6 +64,10 @@ seatd
 lsb-base
 "
 
+common_base="
+lsb-release
+"
+
 other="
 upower
 pkexec

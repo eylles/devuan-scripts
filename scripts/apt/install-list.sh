@@ -152,7 +152,7 @@ xsct
 python3-dbus
 zathura
 zathura-pdf-poppler
-network-manager-gnome
+nm-connection-editor
 "
 
 console_prod="

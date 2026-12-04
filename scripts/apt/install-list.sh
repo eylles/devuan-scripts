@@ -117,7 +117,8 @@ gtk2-engines-murrine
 reportbug-gtk
 yad
 qt5ct
-qt5-style-kvantum
+qt6ct
+qt-style-kvantum
 gparted
 arandr
 brightnessctl

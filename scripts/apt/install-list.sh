@@ -61,7 +61,7 @@ devuan_base="
 elogind
 eudev
 seatd
-lsb-base
+sysvinit-utils
 "
 
 common_base="

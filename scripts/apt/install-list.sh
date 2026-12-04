@@ -96,7 +96,6 @@ compression="
 zstd
 archivemount
 7zip
-p7zip-full
 bzip2
 rar
 unar

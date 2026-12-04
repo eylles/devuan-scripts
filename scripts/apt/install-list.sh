@@ -311,6 +311,7 @@ case ${1} in
         check_list "downloading" $downloading || status=1
         check_list "vifm" $vifm || status=1
         check_list "devuan_base" $devuan_base || status=1
+        check_list "common_base" $common_base || status=1
         check_list "printing" $printing || status=1
         check_list "other" $other || status=1
         check_list "flatpak" $flatpak || status=1

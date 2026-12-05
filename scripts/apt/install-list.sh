@@ -67,6 +67,7 @@ sysvinit-utils
 common_base="
 ntpsec
 lsb-release
+ethtool
 "
 
 other="

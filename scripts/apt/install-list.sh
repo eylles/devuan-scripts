@@ -152,6 +152,7 @@ xsettingsd
 xsecurelock
 xss-lock
 xsct
+xdg-desktop-portal-gnome
 python3-dbus
 zathura
 zathura-pdf-poppler

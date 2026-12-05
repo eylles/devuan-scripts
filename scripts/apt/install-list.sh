@@ -65,6 +65,7 @@ sysvinit-utils
 "
 
 common_base="
+ntpsec
 lsb-release
 "
 

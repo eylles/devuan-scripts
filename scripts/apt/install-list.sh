@@ -188,6 +188,7 @@ ncdu
 
 printing="
 cups
+cups-pdf
 hplip
 hplip-gui
 simple-scan

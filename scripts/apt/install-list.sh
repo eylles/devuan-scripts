@@ -157,6 +157,7 @@ python3-dbus
 zathura
 zathura-pdf-poppler
 nm-connection-editor
+unclutter
 "
 
 console_prod="
@@ -189,7 +190,6 @@ ncdu
 
 printing="
 cups
-cups-pdf
 hplip
 hplip-gui
 simple-scan

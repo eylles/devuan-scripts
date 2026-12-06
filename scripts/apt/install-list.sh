@@ -87,6 +87,10 @@ trash-cli
 dosfstools
 ueberzug
 vifm
+fuse3
+fuseiso
+fuse-zip
+pmount
 "
 
 zsh="

@@ -147,6 +147,8 @@ copyq
 copyq-plugins
 flameshot
 xinput
+cotp
+zbar-tools
 xclip
 xcape
 xterm

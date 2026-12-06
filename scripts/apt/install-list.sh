@@ -57,6 +57,12 @@ mesa-va-drivers
 mesa-utils
 "
 
+gaming="
+wine
+winetricks
+gamemode
+"
+
 devuan_base="
 elogind
 eudev
@@ -234,6 +240,7 @@ show_help () {
     printf '\t\t%-18s\t%-18s\n' "\$min_setup" "min-setup"
     printf '\t\t%-18s\t%-18s\n' "\$downloading" "downloading"
     printf '\t\t%-18s\t%-18s\n' "\$vifm" "vifm"
+    printf '\t\t%-18s\t%-18s\n' "\$gaming" "gaming"
     printf '\t\t%-18s\t%-18s\n' "\$printing" "printing"
     printf '\t\t%-18s\t%-18s\n' "\$other" "other"
     printf '\t\t%-18s\t%-18s\n' "\$flatpak" "flatpak"
@@ -322,6 +329,7 @@ case ${1} in
         check_list "min_setup" $min_setup || status=1
         check_list "downloading" $downloading || status=1
         check_list "vifm" $vifm || status=1
+        check_list "gaming" $gaming || status=1
         check_list "devuan_base" $devuan_base || status=1
         check_list "common_base" $common_base || status=1
         check_list "printing" $printing || status=1
@@ -347,6 +355,8 @@ case ${1} in
         echo $downloading
         echo "vifm:"
         echo $vifm
+        echo "gaming:"
+        echo $gaming
         echo "devuan:"
         echo $devuan_base
         echo "common:"
@@ -369,6 +379,7 @@ case ${1} in
             echo "    min_setup"
             echo "    downloading"
             echo "    vifm"
+            echo "    gaming"
             echo "    printing"
             echo "    other"
             echo "    flatpak"
@@ -387,6 +398,7 @@ case ${1} in
                 $min_setup
                 $downloading
                 $vifm
+                $gaming
                 $printing
                 $other
                 $flatpak
@@ -457,6 +469,9 @@ case ${1} in
             ;;
             vifm)
                 apt $apt_act $vifm
+            ;;
+            gaming)
+                apt $apt_act $gaming
             ;;
             printing|scanning|printer|hplip)
                 apt $apt_act $printing

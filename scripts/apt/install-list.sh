@@ -139,6 +139,8 @@ rofi
 mate-polkit
 gnome-keyring
 pulseaudio-utils
+lightdm
+slick-greeter
 awesome
 awesome-extra
 copyq

@@ -68,6 +68,8 @@ common_base="
 ntpsec
 lsb-release
 ethtool
+netcat-openbsd
+psmisc
 "
 
 other="
@@ -169,7 +171,6 @@ python3-pip
 python3-venv
 python3-build
 build-essential
-netcat-openbsd
 inxi
 ffmpeg
 neowofetch
@@ -187,7 +188,6 @@ btop
 fzf
 imagemagick
 highlight
-psmisc
 jq
 ncdu
 "

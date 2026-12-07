@@ -22,6 +22,7 @@ pipewire-alsa
 pipewire-audio
 wireplumber
 poppler-utils
+nala
 atool
 xorg
 xserver-xorg-video-amdgpu

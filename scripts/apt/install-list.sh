@@ -203,6 +203,9 @@ imagemagick
 highlight
 jq
 ncdu
+boxes
+toilet
+figlet
 "
 
 printing="

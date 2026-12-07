@@ -137,7 +137,7 @@ qt-style-kvantum
 gparted
 arandr
 brightnessctl
-brighness-udev
+brightness-udev
 libnotify-bin
 inotify-tools
 fonts-ibm-plex

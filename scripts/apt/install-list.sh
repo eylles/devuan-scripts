@@ -171,7 +171,7 @@ xsettingsd
 xsecurelock
 xss-lock
 xsct
-xdg-desktop-portal-gnome
+xdg-desktop-portal-gtk
 python3-dbus
 zathura
 zathura-pdf-poppler

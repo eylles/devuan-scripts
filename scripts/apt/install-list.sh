@@ -9,6 +9,8 @@ myname=${0##*/}
 packages="
 accountsservice
 network-manager
+wireless-tools
+iw
 lm-sensors
 fancontrol
 acpi

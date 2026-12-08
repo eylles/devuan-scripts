@@ -48,7 +48,7 @@ case "$1" in
         main
     ;;
     install)
-        if [ ! "$( id -u )" -eq 0 ]; then
+        if [ "$( id -u )" -eq 0 ]; then
             main
         else
             has_tty=""

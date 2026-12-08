@@ -77,6 +77,7 @@ lsb-release
 ethtool
 netcat-openbsd
 psmisc
+powermgmt-base
 "
 
 other="

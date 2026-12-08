@@ -190,6 +190,7 @@ ffmpeg
 neowofetch
 fastfetch
 neovim
+tree-sitter-cli
 mediainfo
 python3-pynvim
 calcurse

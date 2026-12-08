@@ -170,6 +170,7 @@ zbar-tools
 xclip
 xcape
 xterm
+xdotool
 xsettingsd
 xsecurelock
 xss-lock
@@ -456,7 +457,7 @@ case ${1} in
                 "
                 apt $apt_act $tosintall
             ;;
-            general)
+            general|packages)
                 apt $apt_act $packages
             ;;
             common)

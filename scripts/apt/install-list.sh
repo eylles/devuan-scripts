@@ -92,6 +92,7 @@ btrfs-progs
 
 flatpak="
 flatpak
+malcontent
 "
 
 vifm="

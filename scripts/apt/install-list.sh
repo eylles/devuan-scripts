@@ -23,6 +23,7 @@ pipewire-jack
 pipewire-alsa
 pipewire-audio
 wireplumber
+pulsemixer
 poppler-utils
 nala
 atool

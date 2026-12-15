@@ -167,6 +167,9 @@ copyq-plugins
 flameshot
 xinput
 cotp
+libsecret-tools
+python3-secretstorage
+seahorse
 zbar-tools
 xclip
 xcape

@@ -50,6 +50,7 @@ libdrm-amdgpu1
 libdrm-common
 libdrm2
 libgbm1
+librocm-smi64-1
 mesa-libgallium
 libvulkan1
 libx11-xcb1

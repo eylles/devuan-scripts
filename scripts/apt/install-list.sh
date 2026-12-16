@@ -334,6 +334,222 @@ check_list () {
     return "$missing_found"
 }
 
+
+main () {
+    case ${1} in
+        check)
+            if ! command -v apt-cache >/dev/null 2>&1; then
+                printf '%s\n' "Error: apt-cache not found." >&2
+                exit 1
+            fi
+            status=0
+            check_list "packages" $packages || status=1
+            check_list "networking" $networking || status=1
+            check_list "graphics_drivers" $graphics_drivers || status=1
+            check_list "zsh" $zsh || status=1
+            check_list "console_prod" $console_prod || status=1
+            check_list "compression" $compression || status=1
+            check_list "min_setup" $min_setup || status=1
+            check_list "downloading" $downloading || status=1
+            check_list "vifm" $vifm || status=1
+            check_list "gaming" $gaming || status=1
+            check_list "devuan_base" $devuan_base || status=1
+            check_list "common_base" $common_base || status=1
+            check_list "office_basic" $office_basic || status=1
+            check_list "latex" $latex || status=1
+            check_list "printing" $printing || status=1
+            check_list "other" $other || status=1
+            check_list "flatpak" $flatpak || status=1
+            exit "$status"
+            ;;
+        debug)
+            echo "the following packages are to be installed:"
+            echo "general:"
+            echo $packages
+            echo "networking:"
+            echo $networking
+            echo "graphics drivers:"
+            echo $graphics_drivers
+            echo "zsh:"
+            echo $zsh
+            echo "console productivity:"
+            echo $console_prod
+            echo "compression:"
+            echo $compression
+            echo "minimal setup:"
+            echo $min_setup
+            echo "downloading:"
+            echo $downloading
+            echo "vifm:"
+            echo $vifm
+            echo "gaming:"
+            echo $gaming
+            echo "devuan:"
+            echo $devuan_base
+            echo "common:"
+            echo $common_base
+            echo "basic office suite (libreoffice):"
+            echo $office_basic
+            echo "latex:"
+            echo $latex
+            echo "printing and scanning support:"
+            echo $printing
+            echo "others:"
+            echo $other
+            echo "flatpak support:"
+            echo $flatpak
+            ;;
+        install|reinstall)
+            if [ -z "$2" ]; then
+                echo "no packages selected!!!!"
+                echo "select from the following list:"
+                echo "    packages"
+                echo "    networking"
+                echo "    zsh"
+                echo "    console_prod"
+                echo "    compression"
+                echo "    min_setup"
+                echo "    downloading"
+                echo "    vifm"
+                echo "    gaming"
+                echo "    office_basic"
+                echo "    latex"
+                echo "    printing"
+                echo "    other"
+                echo "    flatpak"
+                echo "    graphics_drivers"
+                echo "    devuan_base"
+                exit 1
+            fi
+            apt_act="$1"
+            case $2 in
+                all)
+                    tosintall="
+                    $packages
+                    $networking
+                    $zsh
+                    $console_prod
+                    $compression
+                    $min_setup
+                    $downloading
+                    $vifm
+                    $gaming
+                    $office_basic
+                    $printing
+                    $other
+                    $flatpak
+                    $graphics_drivers
+                    $common_base
+                    $devuan_base
+                    "
+                    apt $apt_act $tosintall
+                    ;;
+                debian|ubuntu|nodevuan)
+                    tosintall="
+                    $packages
+                    $networking
+                    $zsh
+                    $console_prod
+                    $compression
+                    $min_setup
+                    $downloading
+                    $vifm
+                    $other
+                    $graphics_drivers
+                    $common_base
+                    "
+                    apt $apt_act $tosintall
+                    ;;
+                devuan-base|devuan_base)
+                    tosintall="
+                    $devuan_base
+                    $common_base
+                    "
+                    apt $apt_act $tosintall
+                    ;;
+                nodebian|devuan)
+                    tosintall="
+                    $packages
+                    $networking
+                    $zsh
+                    $console_prod
+                    $compression
+                    $min_setup
+                    $downloading
+                    $vifm
+                    $other
+                    $graphics_drivers
+                    $devuan_base
+                    $common_base
+                    "
+                    apt $apt_act $tosintall
+                    ;;
+                general|packages)
+                    apt $apt_act $packages
+                    ;;
+                networking)
+                    apt $apt_act $networking
+                    ;;
+                common)
+                    apt $apt_act $common_base
+                    ;;
+                zsh)
+                    apt $apt_act $zsh
+                    ;;
+                console|console-prod|console_prod)
+                    apt $apt_act $console_prod
+                    ;;
+                compression|comp|zip|rar)
+                    apt $apt_act $compression
+                    ;;
+                min-setup)
+                    apt $apt_act $min_setup
+                    ;;
+                downloading|curl|megatools|download|dld)
+                    apt $apt_act $downloading
+                    ;;
+                vifm)
+                    apt $apt_act $vifm
+                    ;;
+                gaming)
+                    apt $apt_act $gaming
+                    ;;
+                latex)
+                    apt $apt_act $latex
+                    ;;
+                office-basic)
+                    apt $apt_act $office_basic
+                    ;;
+                printing|scanning|printer|hplip)
+                    apt $apt_act $printing
+                    ;;
+                other)
+                    apt $apt_act $other
+                    ;;
+                flatpak)
+                    apt $apt_act $flatpak
+                    ;;
+                drivers|graphics|graphics-drivers|graphics_drivers)
+                    apt $apt_act $graphics_drivers
+                    ;;
+                *)
+                    echo "unknown package list $2"
+                    show_help
+                    exit 1
+                    ;;
+            esac
+            ;;
+        -h|--help|help)
+            show_help
+            ;;
+        *)
+            echo "no option chosen, use debug, install or reinstall."
+            show_usage
+            exit 1
+            ;;
+    esac
+}
+
 configdir="${XDG_CONFIG_HOME:-$HOME/.config}"
 
 UserID=$(id -u)
@@ -359,216 +575,4 @@ if [ -f "$uselists" ]; then
     . "$uselists"
 fi
 
-
-case ${1} in
-    check)
-        if ! command -v apt-cache >/dev/null 2>&1; then
-            printf '%s\n' "Error: apt-cache not found." >&2
-            exit 1
-        fi
-        status=0
-        check_list "packages" $packages || status=1
-        check_list "networking" $networking || status=1
-        check_list "graphics_drivers" $graphics_drivers || status=1
-        check_list "zsh" $zsh || status=1
-        check_list "console_prod" $console_prod || status=1
-        check_list "compression" $compression || status=1
-        check_list "min_setup" $min_setup || status=1
-        check_list "downloading" $downloading || status=1
-        check_list "vifm" $vifm || status=1
-        check_list "gaming" $gaming || status=1
-        check_list "devuan_base" $devuan_base || status=1
-        check_list "common_base" $common_base || status=1
-        check_list "office_basic" $office_basic || status=1
-        check_list "latex" $latex || status=1
-        check_list "printing" $printing || status=1
-        check_list "other" $other || status=1
-        check_list "flatpak" $flatpak || status=1
-        exit "$status"
-    ;;
-    debug)
-        echo "the following packages are to be installed:"
-        echo "general:"
-        echo $packages
-        echo "networking:"
-        echo $networking
-        echo "graphics drivers:"
-        echo $graphics_drivers
-        echo "zsh:"
-        echo $zsh
-        echo "console productivity:"
-        echo $console_prod
-        echo "compression:"
-        echo $compression
-        echo "minimal setup:"
-        echo $min_setup
-        echo "downloading:"
-        echo $downloading
-        echo "vifm:"
-        echo $vifm
-        echo "gaming:"
-        echo $gaming
-        echo "devuan:"
-        echo $devuan_base
-        echo "common:"
-        echo $common_base
-        echo "basic office suite (libreoffice):"
-        echo $office_basic
-        echo "latex:"
-        echo $latex
-        echo "printing and scanning support:"
-        echo $printing
-        echo "others:"
-        echo $other
-        echo "flatpak support:"
-        echo $flatpak
-    ;;
-    install|reinstall)
-        if [ -z "$2" ]; then
-            echo "no packages selected!!!!"
-            echo "select from the following list:"
-            echo "    packages"
-            echo "    networking"
-            echo "    zsh"
-            echo "    console_prod"
-            echo "    compression"
-            echo "    min_setup"
-            echo "    downloading"
-            echo "    vifm"
-            echo "    gaming"
-            echo "    office_basic"
-            echo "    latex"
-            echo "    printing"
-            echo "    other"
-            echo "    flatpak"
-            echo "    graphics_drivers"
-            echo "    devuan_base"
-            exit 1
-        fi
-        apt_act="$1"
-        case $2 in
-            all)
-                tosintall="
-                $packages
-                $networking
-                $zsh
-                $console_prod
-                $compression
-                $min_setup
-                $downloading
-                $vifm
-                $gaming
-                $office_basic
-                $printing
-                $other
-                $flatpak
-                $graphics_drivers
-                $common_base
-                $devuan_base
-                "
-                apt $apt_act $tosintall
-            ;;
-            debian|ubuntu|nodevuan)
-                tosintall="
-                $packages
-                $networking
-                $zsh
-                $console_prod
-                $compression
-                $min_setup
-                $downloading
-                $vifm
-                $other
-                $graphics_drivers
-                $common_base
-                "
-                apt $apt_act $tosintall
-            ;;
-            devuan-base|devuan_base)
-                tosintall="
-                $devuan_base
-                $common_base
-                "
-                apt $apt_act $tosintall
-            ;;
-            nodebian|devuan)
-                tosintall="
-                $packages
-                $networking
-                $zsh
-                $console_prod
-                $compression
-                $min_setup
-                $downloading
-                $vifm
-                $other
-                $graphics_drivers
-                $devuan_base
-                $common_base
-                "
-                apt $apt_act $tosintall
-            ;;
-            general|packages)
-                apt $apt_act $packages
-            ;;
-            networking)
-                apt $apt_act $networking
-            ;;
-            common)
-                apt $apt_act $common_base
-            ;;
-            zsh)
-                apt $apt_act $zsh
-            ;;
-            console|console-prod|console_prod)
-                apt $apt_act $console_prod
-            ;;
-            compression|comp|zip|rar)
-                apt $apt_act $compression
-            ;;
-            min-setup)
-                apt $apt_act $min_setup
-            ;;
-            downloading|curl|megatools|download|dld)
-                apt $apt_act $downloading
-            ;;
-            vifm)
-                apt $apt_act $vifm
-            ;;
-            gaming)
-                apt $apt_act $gaming
-            ;;
-            latex)
-                apt $apt_act $latex
-            ;;
-            office-basic)
-                apt $apt_act $office_basic
-            ;;
-            printing|scanning|printer|hplip)
-                apt $apt_act $printing
-            ;;
-            other)
-                apt $apt_act $other
-            ;;
-            flatpak)
-                apt $apt_act $flatpak
-            ;;
-            drivers|graphics|graphics-drivers|graphics_drivers)
-                apt $apt_act $graphics_drivers
-            ;;
-            *)
-                echo "unknown package list $2"
-                show_help
-                exit 1
-            ;;
-        esac
-    ;;
-    -h|--help|help)
-        show_help
-    ;;
-    *)
-        echo "no option chosen, use debug, install or reinstall."
-        show_usage
-        exit 1
-    ;;
-esac
+main "$@"

@@ -8,9 +8,6 @@ myname=${0##*/}
 
 packages="
 accountsservice
-network-manager
-wireless-tools
-iw
 lm-sensors
 fancontrol
 acpi
@@ -62,6 +59,12 @@ mesa-va-drivers
 mesa-utils
 "
 
+networking="
+network-manager
+iw
+ethtool
+"
+
 gaming="
 wine
 winetricks
@@ -78,7 +81,6 @@ sysvinit-utils
 common_base="
 ntpsec
 lsb-release
-ethtool
 netcat-openbsd
 psmisc
 powermgmt-base
@@ -268,6 +270,7 @@ show_help () {
     printf '\t\t%-18s\t%-18s\n' "\$compression" "compression"
     printf '\t\t%-18s\t%-18s\n' "\$min_setup" "min-setup"
     printf '\t\t%-18s\t%-18s\n' "\$downloading" "downloading"
+    printf '\t\t%-18s\t%-18s\n' "\$networking" "networking"
     printf '\t\t%-18s\t%-18s\n' "\$vifm" "vifm"
     printf '\t\t%-18s\t%-18s\n' "\$gaming" "gaming"
     printf '\t\t%-18s\t%-18s\n' "\$office_basic" "office-basic"
@@ -352,6 +355,7 @@ case ${1} in
         fi
         status=0
         check_list "packages" $packages || status=1
+        check_list "networking" $networking || status=1
         check_list "graphics_drivers" $graphics_drivers || status=1
         check_list "zsh" $zsh || status=1
         check_list "console_prod" $console_prod || status=1
@@ -372,6 +376,8 @@ case ${1} in
         echo "the following packages are to be installed:"
         echo "general:"
         echo $packages
+        echo "networking:"
+        echo $networking
         echo "graphics drivers:"
         echo $graphics_drivers
         echo "zsh:"
@@ -406,6 +412,7 @@ case ${1} in
             echo "no packages selected!!!!"
             echo "select from the following list:"
             echo "    packages"
+            echo "    networking"
             echo "    zsh"
             echo "    console_prod"
             echo "    compression"
@@ -426,6 +433,7 @@ case ${1} in
             all)
                 tosintall="
                 $packages
+                $networking
                 $zsh
                 $console_prod
                 $compression
@@ -446,6 +454,7 @@ case ${1} in
             debian|ubuntu|nodevuan)
                 tosintall="
                 $packages
+                $networking
                 $zsh
                 $console_prod
                 $compression
@@ -468,6 +477,7 @@ case ${1} in
             nodebian|devuan)
                 tosintall="
                 $packages
+                $networking
                 $zsh
                 $console_prod
                 $compression
@@ -483,6 +493,9 @@ case ${1} in
             ;;
             general|packages)
                 apt $apt_act $packages
+            ;;
+            networking)
+                apt $apt_act $networking
             ;;
             common)
                 apt $apt_act $common_base

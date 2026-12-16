@@ -219,6 +219,18 @@ toilet
 figlet
 "
 
+office_basic="
+libreoffice-gtk3
+libreoffice-core
+libreoffice-base
+libreoffice-common
+libreoffice-writer
+libreoffice-math
+libreoffice-calc
+libreoffice-draw
+libreoffice-impress
+"
+
 printing="
 cups
 hplip
@@ -258,6 +270,7 @@ show_help () {
     printf '\t\t%-18s\t%-18s\n' "\$downloading" "downloading"
     printf '\t\t%-18s\t%-18s\n' "\$vifm" "vifm"
     printf '\t\t%-18s\t%-18s\n' "\$gaming" "gaming"
+    printf '\t\t%-18s\t%-18s\n' "\$office_basic" "office-basic"
     printf '\t\t%-18s\t%-18s\n' "\$printing" "printing"
     printf '\t\t%-18s\t%-18s\n' "\$other" "other"
     printf '\t\t%-18s\t%-18s\n' "\$flatpak" "flatpak"
@@ -349,6 +362,7 @@ case ${1} in
         check_list "gaming" $gaming || status=1
         check_list "devuan_base" $devuan_base || status=1
         check_list "common_base" $common_base || status=1
+        check_list "office_basic" $office_basic || status=1
         check_list "printing" $printing || status=1
         check_list "other" $other || status=1
         check_list "flatpak" $flatpak || status=1
@@ -378,6 +392,8 @@ case ${1} in
         echo $devuan_base
         echo "common:"
         echo $common_base
+        echo "basic office suite (libreoffice):"
+        echo $office_basic
         echo "printing and scanning support:"
         echo $printing
         echo "others:"
@@ -397,6 +413,7 @@ case ${1} in
             echo "    downloading"
             echo "    vifm"
             echo "    gaming"
+            echo "    office_basic"
             echo "    printing"
             echo "    other"
             echo "    flatpak"
@@ -416,6 +433,7 @@ case ${1} in
                 $downloading
                 $vifm
                 $gaming
+                $office_basic
                 $printing
                 $other
                 $flatpak
@@ -489,6 +507,9 @@ case ${1} in
             ;;
             gaming)
                 apt $apt_act $gaming
+            ;;
+            office-basic)
+                apt $apt_act $office_basic
             ;;
             printing|scanning|printer|hplip)
                 apt $apt_act $printing

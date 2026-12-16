@@ -233,6 +233,18 @@ libreoffice-draw
 libreoffice-impress
 "
 
+latex="
+texlive-base
+texlive-binaries
+texlive-bibtex-extra
+texlive-font-utils
+texlive-lang-spanish
+texlive-lang-english
+texlive-pictures
+texlive-science
+texlive-extra-utils
+"
+
 printing="
 cups
 hplip
@@ -274,6 +286,7 @@ show_help () {
     printf '\t\t%-18s\t%-18s\n' "\$vifm" "vifm"
     printf '\t\t%-18s\t%-18s\n' "\$gaming" "gaming"
     printf '\t\t%-18s\t%-18s\n' "\$office_basic" "office-basic"
+    printf '\t\t%-18s\t%-18s\n' "\$latex" "latex"
     printf '\t\t%-18s\t%-18s\n' "\$printing" "printing"
     printf '\t\t%-18s\t%-18s\n' "\$other" "other"
     printf '\t\t%-18s\t%-18s\n' "\$flatpak" "flatpak"
@@ -367,6 +380,7 @@ case ${1} in
         check_list "devuan_base" $devuan_base || status=1
         check_list "common_base" $common_base || status=1
         check_list "office_basic" $office_basic || status=1
+        check_list "latex" $latex || status=1
         check_list "printing" $printing || status=1
         check_list "other" $other || status=1
         check_list "flatpak" $flatpak || status=1
@@ -400,6 +414,8 @@ case ${1} in
         echo $common_base
         echo "basic office suite (libreoffice):"
         echo $office_basic
+        echo "latex:"
+        echo $latex
         echo "printing and scanning support:"
         echo $printing
         echo "others:"
@@ -421,6 +437,7 @@ case ${1} in
             echo "    vifm"
             echo "    gaming"
             echo "    office_basic"
+            echo "    latex"
             echo "    printing"
             echo "    other"
             echo "    flatpak"
@@ -520,6 +537,9 @@ case ${1} in
             ;;
             gaming)
                 apt $apt_act $gaming
+            ;;
+            latex)
+                apt $apt_act $latex
             ;;
             office-basic)
                 apt $apt_act $office_basic

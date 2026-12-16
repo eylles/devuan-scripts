@@ -263,7 +263,8 @@ get_header_comment () {
 
 show_usage () {
     printf '%s\n'   "Usage:"
-    printf '\t%s\n' "${myname} check | debug | help | install [LIST] | reinstall [LIST]"
+    printf '\t%s\n' \
+        "${myname} check | debug | help | install [LIST] | reinstall [LIST] | dry-run [LIST]"
 }
 
 # Usage: show_help
@@ -399,7 +400,7 @@ main () {
             echo "flatpak support:"
             echo $flatpak
             ;;
-        install|reinstall)
+        install|reinstall|dry-run)
             if [ -z "$2" ]; then
                 echo "no packages selected!!!!"
                 echo "select from the following list:"
@@ -421,23 +422,30 @@ main () {
                 echo "    devuan_base"
                 exit 1
             fi
-            if [ "$( id -u )" -ne 0 ]; then
-                echo "running with regular user permissions, elevating permissions to super user"
-                has_tty=""
-                if tty | grep -qF -e "dev/tty" -e "dev/pts"; then
-                    has_tty=1
-                fi
-                if [ -n "$has_tty" ]; then
-                    exec sudo "$0" "$@"
-                else
-                    if [ -n "$SUDO_ASKPASS" ]; then
-                        exec sudo -A "$0" "$@"
-                    else
-                        exec pkexec sudo "$0" "$@"
+            case ${1} in
+                dry-run)
+                    apt_act="install --dry-run"
+                    ;;
+                *)
+                    apt_act="$1"
+                    if [ "$( id -u )" -ne 0 ]; then
+                        echo "running with regular user permissions, elevating permissions to super user"
+                        has_tty=""
+                        if tty | grep -qF -e "dev/tty" -e "dev/pts"; then
+                            has_tty=1
+                        fi
+                        if [ -n "$has_tty" ]; then
+                            exec sudo "$0" "$@"
+                        else
+                            if [ -n "$SUDO_ASKPASS" ]; then
+                                exec sudo -A "$0" "$@"
+                            else
+                                exec pkexec sudo "$0" "$@"
+                            fi
+                        fi
                     fi
-                fi
-            fi
-            apt_act="$1"
+                    ;;
+            esac
             case $2 in
                 all)
                     tosintall="
@@ -559,7 +567,7 @@ main () {
             show_help
             ;;
         *)
-            echo "no option chosen, use debug, install or reinstall."
+            echo "no option chosen, use check, debug, install, reinstall or dry-run."
             show_usage
             exit 1
             ;;

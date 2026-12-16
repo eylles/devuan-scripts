@@ -30,13 +30,9 @@ b_middle="###################"
 distro_str_D=" Distribution Info "
 distro_str_t="Type"
 distro_str_d="Description"
-distro_type=$(lsb_release -i)
-distro_type="${distro_type##*:}"
-distro_type=$(trim_string "$distro_type")
-distro_type=$(lwc "$distro_type")
-distro_name=$(lsb_release -d)
-distro_name="${distro_name##*:}"
-distro_name=$(trim_string "$distro_name")
+. /etc/os-release
+distro_type="$ID"
+distro_name="$PRETTY_NAME"
 
 distro_info () {
     # print distro info

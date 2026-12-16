@@ -414,6 +414,60 @@ set_mirrors () {
     fi
 }
 
+main () {
+    case ${1} in
+        debug)
+            if [ -n "${2}" ]; then
+                case ${2} in
+                    unstable|"${deb_unst}"|"${dev_unst}")
+                        set_mirrors "unstable" "debug"
+                        ;;
+                    testing|"${deb_test}"|"${dev_test}")
+                        set_mirrors "testing" "debug"
+                        ;;
+                    stable|"${deb_stab}"|"${dev_stab}")
+                        set_mirrors "stable" "debug"
+                        ;;
+                    old-stable|"${deb_otab}"|"${dev_otab}")
+                        set_mirrors "old-stable" "debug"
+                        ;;
+                    *)
+                        printf '%s' "no valid suite chosen, choose from the current "
+                        printf '%s\n' "old-stable, stable, testing or unstable suites!"
+                        show_help
+                        exit 1
+                        ;;
+                esac
+            else
+                echo "no suite chosen! choose a suite!"
+                show_usage
+                exit 1
+            fi
+            ;;
+        unstable|"${deb_unst}"|"${dev_unst}")
+            set_mirrors "unstable"
+            ;;
+        testing|"${deb_test}"|"${dev_test}")
+            set_mirrors "testing"
+            ;;
+        stable|"${deb_stab}"|"${dev_stab}")
+            set_mirrors "stable"
+            ;;
+        old-stable|"${deb_otab}"|"${dev_otab}")
+            set_mirrors "old-stable"
+            ;;
+        -h|-help|--help|help)
+            show_help
+            ;;
+        *)
+            echo "no option chosen, choose debug or suite (old-stable, stable, testing, unstable)."
+            echo "check the help section with either 'help' '-h' '--help' '-help'"
+            show_usage
+            exit 1
+            ;;
+    esac
+}
+
 configdir="${XDG_CONFIG_HOME:-$HOME/.config}"
 
 UserID=$(id -u)
@@ -456,54 +510,4 @@ case "$sources_type" in
         ;;
 esac
 
-case ${1} in
-    debug)
-        if [ -n "${2}" ]; then
-            case ${2} in
-                unstable|"${deb_unst}"|"${dev_unst}")
-                    set_mirrors "unstable" "debug"
-                ;;
-                testing|"${deb_test}"|"${dev_test}")
-                    set_mirrors "testing" "debug"
-                ;;
-                stable|"${deb_stab}"|"${dev_stab}")
-                    set_mirrors "stable" "debug"
-                ;;
-                old-stable|"${deb_otab}"|"${dev_otab}")
-                    set_mirrors "old-stable" "debug"
-                ;;
-                *)
-                    printf '%s' "no valid suite chosen, choose from the current "
-                    printf '%s\n' "old-stable, stable, testing or unstable suites!"
-                    show_help
-                    exit 1
-                ;;
-            esac
-        else
-            echo "no suite chosen! choose a suite!"
-            show_usage
-            exit 1
-        fi
-    ;;
-    unstable|"${deb_unst}"|"${dev_unst}")
-        set_mirrors "unstable"
-    ;;
-    testing|"${deb_test}"|"${dev_test}")
-        set_mirrors "testing"
-    ;;
-    stable|"${deb_stab}"|"${dev_stab}")
-        set_mirrors "stable"
-    ;;
-    old-stable|"${deb_otab}"|"${dev_otab}")
-        set_mirrors "old-stable"
-    ;;
-    -h|-help|--help|help)
-        show_help
-    ;;
-    *)
-        echo "no option chosen, choose debug or suite (old-stable, stable, testing, unstable)."
-        echo "check the help section with either 'help' '-h' '--help' '-help'"
-        show_usage
-        exit 1
-    ;;
-esac
+main "$@"

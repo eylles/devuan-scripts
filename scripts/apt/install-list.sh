@@ -421,6 +421,22 @@ main () {
                 echo "    devuan_base"
                 exit 1
             fi
+            if [ "$( id -u )" -ne 0 ]; then
+                echo "running with regular user permissions, elevating permissions to super user"
+                has_tty=""
+                if tty | grep -qF -e "dev/tty" -e "dev/pts"; then
+                    has_tty=1
+                fi
+                if [ -n "$has_tty" ]; then
+                    exec sudo "$0" "$@"
+                else
+                    if [ -n "$SUDO_ASKPASS" ]; then
+                        exec sudo -A "$0" "$@"
+                    else
+                        exec pkexec sudo "$0" "$@"
+                    fi
+                fi
+            fi
             apt_act="$1"
             case $2 in
                 all)

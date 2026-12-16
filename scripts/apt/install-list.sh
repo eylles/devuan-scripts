@@ -305,9 +305,9 @@ show_help () {
     printf '\t\t%s\n' "packages=\"emacs ffmpeg\""
     printf '\t%s\n' "besides the modifiable lists there exists some special lists that can be"
     printf '\t%s\n' "passed as arguments:"
-    printf '\t\t%-18s\t%s\n' "all" "- all the lists"
-    printf '\t\t%-18s\t%s\n' "devuan" "- all lists except printing and flatpak"
-    printf '\t\t%-18s\t%s\n' "debian" "- all lists except printing, flatpak and devuan_base"
+    printf '\t\t%-18s\t%s\n' "all" "- all the lists except latex"
+    printf '\t\t%-18s\t%s\n' "devuan" "- all lists except latex, printing and flatpak"
+    printf '\t\t%-18s\t%s\n' "debian" "- all lists except latex, printing, flatpak and devuan_base"
 }
 
 check_list () {

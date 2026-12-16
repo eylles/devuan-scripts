@@ -263,8 +263,9 @@ get_header_comment () {
 
 show_usage () {
     printf '%s\n'   "Usage:"
-    printf '\t%s\n' \
-        "${myname} check | debug | help | install [LIST] | reinstall [LIST] | dry-run [LIST]"
+    printf '\t%s %s\n' \
+        "${myname}" \
+        "[-y|--yes] check | debug | help | install [LIST] | reinstall [LIST] | dry-run [LIST]"
 }
 
 # Usage: show_help
@@ -272,6 +273,8 @@ show_help () {
     printf '%s\n'   "${myname}"
     get_header_comment
     show_usage
+    printf '%s\n'   "[OPTIONS]:"
+    printf '\t%-18s\t%s\n' "-y, --yes" "- assume yes to apt prompts and run non-interactively"
     printf '%s\n'   "[LIST]:"
     printf '\t%s\n' "the list of programs to install/reinstall, you can pass the list 'all'"
     printf '\t%s\n' "to install the programs from all the lists or a specific list"
@@ -335,8 +338,41 @@ check_list () {
     return "$missing_found"
 }
 
+run_apt () {
+    action="$1"
+    shift
+    case "${1}" in
+        --dry-run)
+            action="${action} ${1}"
+            shift
+            ;;
+    esac
+    if [ -n "$auto_yes" ]; then
+        DEBIAN_FRONTEND=noninteractive apt $action -y $@
+    else
+        apt $action $@
+    fi
+}
 
 main () {
+    auto_yes=""
+    # Extract -y / --yes from any argument position while preserving positional order
+    argc=$#
+    i=0
+    while [ "$i" -lt "$argc" ]; do
+        arg="$1"
+        shift
+        case "$arg" in
+            -y|--yes)
+                auto_yes=1
+                ;;
+            *)
+                set -- "$@" "$arg"
+                ;;
+        esac
+        i=$((i + 1))
+    done
+
     case ${1} in
         check)
             if ! command -v apt-cache >/dev/null 2>&1; then
@@ -435,12 +471,24 @@ main () {
                             has_tty=1
                         fi
                         if [ -n "$has_tty" ]; then
-                            exec sudo "$0" "$@"
+                            if [ -n "$auto_yes" ]; then
+                                exec sudo "$0" -y "$@"
+                            else
+                                exec sudo "$0" "$@"
+                            fi
                         else
                             if [ -n "$SUDO_ASKPASS" ]; then
-                                exec sudo -A "$0" "$@"
+                                if [ -n "$auto_yes" ]; then
+                                    exec sudo -A "$0" -y "$@"
+                                else
+                                    exec sudo -A "$0" "$@"
+                                fi
                             else
-                                exec pkexec sudo "$0" "$@"
+                                if [ -n "$auto_yes" ]; then
+                                    exec pkexec sudo "$0" -y "$@"
+                                else
+                                    exec pkexec sudo "$0" "$@"
+                                fi
                             fi
                         fi
                     fi
@@ -466,7 +514,7 @@ main () {
                     $common_base
                     $devuan_base
                     "
-                    apt $apt_act $tosintall
+                    run_apt $apt_act $tosintall
                     ;;
                 debian|ubuntu|nodevuan)
                     tosintall="
@@ -482,14 +530,14 @@ main () {
                     $graphics_drivers
                     $common_base
                     "
-                    apt $apt_act $tosintall
+                    run_apt $apt_act $tosintall
                     ;;
                 devuan-base|devuan_base)
                     tosintall="
                     $devuan_base
                     $common_base
                     "
-                    apt $apt_act $tosintall
+                    run_apt $apt_act $tosintall
                     ;;
                 nodebian|devuan)
                     tosintall="
@@ -506,55 +554,55 @@ main () {
                     $devuan_base
                     $common_base
                     "
-                    apt $apt_act $tosintall
+                    run_apt $apt_act $tosintall
                     ;;
                 general|packages)
-                    apt $apt_act $packages
+                    run_apt $apt_act $packages
                     ;;
                 networking)
-                    apt $apt_act $networking
+                    run_apt $apt_act $networking
                     ;;
                 common)
-                    apt $apt_act $common_base
+                    run_apt $apt_act $common_base
                     ;;
                 zsh)
-                    apt $apt_act $zsh
+                    run_apt $apt_act $zsh
                     ;;
                 console|console-prod|console_prod)
-                    apt $apt_act $console_prod
+                    run_apt $apt_act $console_prod
                     ;;
                 compression|comp|zip|rar)
-                    apt $apt_act $compression
+                    run_apt $apt_act $compression
                     ;;
                 min-setup|min_setup)
-                    apt $apt_act $min_setup
+                    run_apt $apt_act $min_setup
                     ;;
                 downloading|curl|megatools|download|dld)
-                    apt $apt_act $downloading
+                    run_apt $apt_act $downloading
                     ;;
                 vifm)
-                    apt $apt_act $vifm
+                    run_apt $apt_act $vifm
                     ;;
                 gaming)
-                    apt $apt_act $gaming
+                    run_apt $apt_act $gaming
                     ;;
                 latex)
-                    apt $apt_act $latex
+                    run_apt $apt_act $latex
                     ;;
                 office-basic|office_basic)
-                    apt $apt_act $office_basic
+                    run_apt $apt_act $office_basic
                     ;;
                 printing|scanning|printer|hplip)
-                    apt $apt_act $printing
+                    run_apt $apt_act $printing
                     ;;
                 other)
-                    apt $apt_act $other
+                    run_apt $apt_act $other
                     ;;
                 flatpak)
-                    apt $apt_act $flatpak
+                    run_apt $apt_act $flatpak
                     ;;
                 drivers|graphics|graphics-drivers|graphics_drivers)
-                    apt $apt_act $graphics_drivers
+                    run_apt $apt_act $graphics_drivers
                     ;;
                 *)
                     echo "unknown package list $2"

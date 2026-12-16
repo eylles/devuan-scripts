@@ -106,6 +106,7 @@ fuse3
 fuseiso
 fuse-zip
 pmount
+imagemagick
 "
 
 zsh="
@@ -212,7 +213,6 @@ git
 python3-libtmux
 btop
 fzf
-imagemagick
 highlight
 jq
 ncdu

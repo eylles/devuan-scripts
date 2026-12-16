@@ -622,6 +622,73 @@ main () {
     esac
 }
 
+init_user_lists () {
+    mkdir -p "${uselists%/*}" || return 1
+    cat << __HEREDOC__ > "$uselists"
+# vim: ft=sh
+# installable program lists
+# you can overwrite these default lists by simply changing the listed packages
+# or simply append to the default lists by writing them with just the additional
+# packages preceded by the list set to itself in the manner of list="\${list} package"
+# like this:
+# gaming="
+# \${gaming}
+# lutris
+# "
+
+# general packages
+packages="${packages}"
+
+# graphics drivers and firmware
+graphics_drivers="${graphics_drivers}"
+
+# networking utilities
+networking="${networking}"
+
+# gaming packages
+gaming="${gaming}"
+
+# devuan base packages
+devuan_base="${devuan_base}"
+
+# common packages for all installs shared by debian and devuan
+common_base="${common_base}"
+
+# other system utilities
+other="${other}"
+
+# flatpak support
+flatpak="${flatpak}"
+
+# vifm file manager and preview tools
+vifm="${vifm}"
+
+# zsh shell and plugins
+zsh="${zsh}"
+
+# archive and compression tools
+compression="${compression}"
+
+# downloading utilities
+downloading="${downloading}"
+
+# minimal desktop and window manager setup
+min_setup="${min_setup}"
+
+# console productivity and development tools
+console_prod="${console_prod}"
+
+# basic office suite (libreoffice)
+office_basic="${office_basic}"
+
+# latex typesetting packages
+latex="${latex}"
+
+# printing and scanning support
+printing="${printing}"
+__HEREDOC__
+}
+
 configdir="${XDG_CONFIG_HOME:-$HOME/.config}"
 
 UserID=$(id -u)

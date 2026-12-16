@@ -526,7 +526,7 @@ main () {
                 compression|comp|zip|rar)
                     apt $apt_act $compression
                     ;;
-                min-setup)
+                min-setup|min_setup)
                     apt $apt_act $min_setup
                     ;;
                 downloading|curl|megatools|download|dld)
@@ -541,7 +541,7 @@ main () {
                 latex)
                     apt $apt_act $latex
                     ;;
-                office-basic)
+                office-basic|office_basic)
                     apt $apt_act $office_basic
                     ;;
                 printing|scanning|printer|hplip)

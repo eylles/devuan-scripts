@@ -544,6 +544,10 @@ fi
 
 usemirrors="${configdir}/${distro_type}/mirrors"
 
+if [ ! -f "$usemirrors" ] && [ "$UserID" -ne 0 ]; then
+    init_user_mirrors
+fi
+
 if [ -f "$usemirrors" ]; then
     # yep, we do NOT check the contents just source them blindly
     # if the user wrote something bad it is his problem~~

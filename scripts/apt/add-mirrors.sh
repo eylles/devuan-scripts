@@ -236,11 +236,31 @@ print_deb_stanza () {
         ;;
         stable)
             printf '%s\n' "# mirror ${1}"
-            printstanza "${1}" "${u_stab}" "security" "updates" "proposed-updates" "backports"
+            if [ "${distro_type}" = "debian" ]; then
+                printstanza "${1}" "${u_stab}" "updates" "proposed-updates" "backports"
+                printf '\n'
+                printf '%s: %s\n' "Types" "deb deb-src"
+                printf '%s: %s\n' "URIs" "http://debian.org"
+                printf '%s: %s\n' "Suites" "${u_stab}-security"
+                printf '%s: %s\n' "Components" "main contrib non-free non-free-firmware"
+                printf '%s: %s\n' "Signed-By" "/usr/share/keyrings/${distro_type}-archive-keyring.gpg"
+            else
+                printstanza "${1}" "${u_stab}" "security" "updates" "proposed-updates" "backports"
+            fi
         ;;
         old-stable)
             printf '%s\n' "# mirror ${1}"
-            printstanza "${1}" "${u_otab}" "security" "updates" "backports"
+            if [ "${distro_type}" = "debian" ]; then
+                printstanza "${1}" "${u_otab}" "updates" "backports"
+                printf '\n'
+                printf '%s: %s\n' "Types" "deb deb-src"
+                printf '%s: %s\n' "URIs" "http://debian.org"
+                printf '%s: %s\n' "Suites" "${u_otab}-security"
+                printf '%s: %s\n' "Components" "main contrib non-free non-free-firmware"
+                printf '%s: %s\n' "Signed-By" "/usr/share/keyrings/${distro_type}-archive-keyring.gpg"
+            else
+                printstanza "${1}" "${u_otab}" "security" "updates" "backports"
+            fi
         ;;
     esac
 }

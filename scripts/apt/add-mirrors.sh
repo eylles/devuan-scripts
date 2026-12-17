@@ -302,7 +302,7 @@ show_help () {
     printf '\n'
     printf '\t%s\n' "by default only 2 repos are added:"
     printf '\t%s\n' "for devuan: deb.devuan.nz and deb.devuan.org"
-    printf '\t%s\n' "for debian: ftp.nz.debian.org and deb.devuan.org"
+    printf '\t%s\n' "for debian: ftp.nz.debian.org and deb.debian.org"
     printf '\t%s\n' "to add more repos create a file in \$XDG_CONFIG_HOME/${distro_type}/mirrors"
     printf '\t%s\n' "and inside specify your mirror's URL only in the format:"
     printf '\t\t%s\n' "urls=\"\${urls} deb.devuan.org\""

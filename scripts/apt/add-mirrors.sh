@@ -151,11 +151,16 @@ printurl () {
     s="${2}"
     # suffix
     u=""
+    arch_path="${archive}"
     if [ -n "${3}" ]; then
         u="-${3}"
+        if [ "${distro_type}" = "debian" ] && [ "${3}" = "security" ]; then
+            d="security.debian.org"
+            arch_path="debian-security"
+        fi
     fi
-    printf '%s\n'     "deb http://${d}/${archive} ${s}${u} main contrib non-free non-free-firmware"
-    printf '%s\n' "deb-src http://${d}/${archive} ${s}${u} main contrib non-free non-free-firmware"
+    printf '%s\n'     "deb http://${d}/${arch_path} ${s}${u} main contrib non-free non-free-firmware"
+    printf '%s\n' "deb-src http://${d}/${arch_path} ${s}${u} main contrib non-free non-free-firmware"
 }
 
 # Usage: print_deb_url "$mirror" "$suite"

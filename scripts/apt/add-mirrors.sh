@@ -512,17 +512,13 @@ main () {
 configdir="${XDG_CONFIG_HOME:-$HOME/.config}"
 
 UserID=$(id -u)
-LocalUserID=$(id -u "$(logname)")
 # this will usually be used with sudo so we have to load the correct file
 if [ "$UserID" -eq 0 ]; then
-    # seems we are root
-    # are we really root tho?
-    if [ "$UserID" -ne "$LocalUserID" ]; then
-        # not actual root
-        # get local user name
-        user=$(logname)
-        # if this is not your actual config dir then get rekt
-        configdir="/home/${user}/.config"
+    # prefer SUDO_USER, fall back to logname, then root
+    user="${SUDO_USER:-$(logname 2>/dev/null)}"
+    if [ -n "$user" ] && [ "$user" != "root" ]; then
+        user_home=$(getent passwd "$user" | cut -d: -f6)
+        configdir="${user_home:-/home/${user}}/.config"
     fi
 fi
 

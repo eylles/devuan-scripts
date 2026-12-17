@@ -321,7 +321,7 @@ show_help () {
 # Return type: shell boolean from grep
 # Usage: is_usrmerge_installed
 is_usrmerge_installed () {
-    dpkg -l usrmerge | grep -q '^ii'
+    [ -L /bin ] || dpkg -l usrmerge | grep -q '^ii'
 }
 
 # Return type: shell boolean

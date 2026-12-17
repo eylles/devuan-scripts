@@ -704,6 +704,10 @@ fi
 
 uselists="${configdir}/install-list/proglist"
 
+if [ ! -f "$uselists" ] && [ "$UserID" -ne 0 ]; then
+    init_user_lists
+fi
+
 if [ -f "$uselists" ]; then
     # yep, we do NOT check the contents just source them blindly
     # if the user wrote something bad it is his problem~~

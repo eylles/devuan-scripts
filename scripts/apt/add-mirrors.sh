@@ -509,6 +509,26 @@ main () {
     esac
 }
 
+init_user_mirrors () {
+    mkdir -p "${usemirrors%/*}" || return 1
+    cat << __HEREDOC__ > "$usemirrors"
+# vim: ft=sh
+# custom ${distro_type} mirror configuration
+#
+# Append additional mirror domains to the default list:
+#   urls="\${urls} deb.devuan.org"
+# Or overwrite the default list completely:
+#   urls="deb.devuan.org"
+urls="${urls}"
+
+# Source list format to generate:
+#   traditional - one-line /etc/apt/sources.list
+#   modern      - DEB822 /etc/apt/sources.list.d/${distro_type}.sources
+#   both        - generate both formats
+sources_type="${sources_type}"
+__HEREDOC__
+}
+
 configdir="${XDG_CONFIG_HOME:-$HOME/.config}"
 
 UserID=$(id -u)

@@ -286,7 +286,7 @@ show_help () {
     printf '\t%s\n' "the standard debian suites stable, testing and unstable are supported"
     printf '\t%s\n' "as arguments as well as the debian and devuan specific codenames for"
     printf '\t%s\n' "such suites can be used without any issue."
-    printf '\t%s\n' "Note however that the actual suite name written to the mirros at"
+    printf '\t%s\n' "Note however that the actual suite name written to the mirrors at"
     printf '\t%s\n' "/etc/apt/sources.list WILL be the current codenames as defined"
     printf '\t%s\n' "by the script's internal variables, which are:"
     printf '\t%s\n' "for devuan:"

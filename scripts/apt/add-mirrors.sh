@@ -419,6 +419,22 @@ set_sources () {
 set_mirrors () {
     suite="$1"
     debug="$2"
+    if [ -z "$debug" ] && [ "$(id -u)" -ne 0 ]; then
+        printf '%s\n' "running with regular user permissions, elevating permissions to super user"
+        has_tty=""
+        if tty | grep -qF -e "dev/tty" -e "dev/pts"; then
+            has_tty=1
+        fi
+        if [ -n "$has_tty" ]; then
+            exec sudo "$0" "$suite"
+        else
+            if [ -n "$SUDO_ASKPASS" ]; then
+                exec sudo -A "$0" "$suite"
+            else
+                exec pkexec sudo "$0" "$suite"
+            fi
+        fi
+    fi
     distro_info
     if [ -n "$debug" ]; then
         printf '%s\n' "the following settings will be applied:"

@@ -4,7 +4,7 @@ myname="${0##*/}"
 
 architecture=$(arch)
 
-fetch_keyrin (){
+fetch_keyring (){
     curl -fsSLo \
         /usr/share/keyrings/brave-browser-archive-keyring.gpg \
         https://brave-browser-apt-release.s3.brave.com/brave-browser-archive-keyring.gpg
@@ -35,7 +35,7 @@ install_brave () {
 
 main () {
     echo "${myname}: acquiring brave keyring"
-    fetch_keyrin
+    fetch_keyring
     echo "${myname}: adding sources list to '/etc/apt/sources.list.d/brave-browser-release.list'"
     add_sources
     echo "${myname}: installing brave"

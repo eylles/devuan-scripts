@@ -4,9 +4,11 @@ myname="${0##*/}"
 
 architecture=$(uname -m)
 
+keyring_path="/usr/share/keyrings/brave-browser-archive-keyring.gpg"
+
 fetch_keyring (){
     curl -fsSLo \
-        /usr/share/keyrings/brave-browser-archive-keyring.gpg \
+        "$keyring_path" \
         https://brave-browser-apt-release.s3.brave.com/brave-browser-archive-keyring.gpg
 }
 
@@ -20,7 +22,7 @@ add_sources () {
     else
         m_arch=""
     fi
-    signer="signed-by=/usr/share/keyrings/brave-browser-archive-keyring.gpg"
+    signer="signed-by=${keyring_path}"
     url="https://brave-browser-apt-release.s3.brave.com/"
     suite="stable main"
     debsrc="deb [ ${m_arch} ${signer} ] ${url} ${suite}"

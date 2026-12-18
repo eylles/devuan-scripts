@@ -7,11 +7,13 @@ architecture=$(uname -m)
 keyring_name="brave-browser-archive-keyring.gpg"
 keyring_dir="/usr/share/keyrings"
 keyring_path="${keyring_dir}/${keyring_name}"
+keyring_url="https://brave-browser-apt-release.s3.brave.com"
+
 
 fetch_keyring (){
     curl -fsSLo \
         "$keyring_path" \
-        https://brave-browser-apt-release.s3.brave.com/brave-browser-archive-keyring.gpg
+        "${keyring_url}/${keyring_name}"
 }
 
 add_sources () {

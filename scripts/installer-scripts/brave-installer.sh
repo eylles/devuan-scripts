@@ -2,7 +2,7 @@
 
 myname="${0##*/}"
 
-architecture=$(arch)
+architecture=$(uname -m)
 
 fetch_keyring (){
     curl -fsSLo \

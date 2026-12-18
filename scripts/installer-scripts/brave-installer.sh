@@ -4,7 +4,9 @@ myname="${0##*/}"
 
 architecture=$(uname -m)
 
-keyring_path="/usr/share/keyrings/brave-browser-archive-keyring.gpg"
+keyring_name="brave-browser-archive-keyring.gpg"
+keyring_dir="/usr/share/keyrings"
+keyring_path="${keyring_dir}/${keyring_name}"
 
 fetch_keyring (){
     curl -fsSLo \

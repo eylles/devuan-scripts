@@ -9,6 +9,7 @@ keyring_dir="/usr/share/keyrings"
 keyring_path="${keyring_dir}/${keyring_name}"
 keyring_url="https://brave-browser-apt-release.s3.brave.com"
 
+repo_url="$keyring_url"
 
 fetch_keyring (){
     curl -fsSLo \
@@ -27,7 +28,7 @@ add_sources () {
         m_arch=""
     fi
     signer="signed-by=${keyring_path}"
-    url="https://brave-browser-apt-release.s3.brave.com/"
+    url="${repo_url}/"
     suite="stable main"
     debsrc="deb [ ${m_arch} ${signer} ] ${url} ${suite}"
     echo "$debsrc" \

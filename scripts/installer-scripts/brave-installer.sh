@@ -32,27 +32,22 @@ printurl () {
 }
 
 add_sources () {
+    # machine architecture
+    m_arch=""
     # if you are on an x86_64 system it is likely you will add the i386 arch
     # to your system in order to install steam and wine
     # with this that message about Skipping acquire of 'main/binary-i386/Packages'
     # will not appear from the brave repo
     case "$architecture" in
         "x86_64")
-            m_arch="arch=amd64"
+            m_arch="amd64"
             ;;
         "aarch64")
-            m_arch="arch=arm64"
-            ;;
-        *)
-            m_arch=""
+            m_arch="arm64"
             ;;
     esac
-    signer="signed-by=${keyring_path}"
-    url="${repo_url}/"
-    suite="stable main"
-    debsrc="deb [ ${m_arch} ${signer} ] ${url} ${suite}"
-    echo "$debsrc" \
-        | tee "$sources_file_traditional"
+    echo "${myname}: adding sources list to '$sources_file_traditional'"
+    printurl "$m_arch" > "$sources_file_traditional"
 }
 
 install_brave () {
@@ -63,7 +58,6 @@ install_brave () {
 main () {
     echo "${myname}: acquiring brave keyring"
     fetch_keyring
-    echo "${myname}: adding sources list to '$sources_file_traditional'"
     add_sources
     echo "${myname}: installing brave"
     install_brave

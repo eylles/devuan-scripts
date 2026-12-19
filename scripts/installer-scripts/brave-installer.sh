@@ -21,14 +21,15 @@ fetch_keyring (){
 
 printurl () {
     printf '%s' "deb"
-    pirntf '%s' " [ "
+    printf '%s' " [ "
     if [ -n "$1" ]; then
-        printf '%s' " arch=${1}"
+        printf '%s' "arch=${1} "
     fi
     printf '%s' "signed-by=${keyring_path}"
-    pirntf '%s' " ] "
-    printf '%s' "${repo_url}/"
+    printf '%s' " ] "
+    printf '%s' "${repo_url}/ "
     printf '%s' "stable main"
+    printf '\n'
 }
 
 add_sources () {

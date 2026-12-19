@@ -21,12 +21,18 @@ add_sources () {
     # if you are on an x86_64 system it is likely you will add the i386 arch
     # to your system in order to install steam and wine
     # with this that message about Skipping acquire of 'main/binary-i386/Packages'
-    # will not appear from the breave repo
-    if [ "$architecture" = "x86_64" ]; then
-        m_arch="arch=amd64"
-    else
-        m_arch=""
-    fi
+    # will not appear from the brave repo
+    case "$architecture" in
+        "x86_64")
+            m_arch="arch=amd64"
+            ;;
+        "aarch64")
+            m_arch="arch=arm64"
+            ;;
+        *)
+            m_arch=""
+            ;;
+    esac
     signer="signed-by=${keyring_path}"
     url="${repo_url}/"
     suite="stable main"

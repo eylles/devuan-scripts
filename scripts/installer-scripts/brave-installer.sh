@@ -19,6 +19,18 @@ fetch_keyring (){
         "${keyring_url}/${keyring_name}"
 }
 
+printurl () {
+    printf '%s' "deb"
+    pirntf '%s' " [ "
+    if [ -n "$1" ]; then
+        printf '%s' " arch=${1}"
+    fi
+    printf '%s' "signed-by=${keyring_path}"
+    pirntf '%s' " ] "
+    printf '%s' "${repo_url}/"
+    printf '%s' "stable main"
+}
+
 add_sources () {
     # if you are on an x86_64 system it is likely you will add the i386 arch
     # to your system in order to install steam and wine

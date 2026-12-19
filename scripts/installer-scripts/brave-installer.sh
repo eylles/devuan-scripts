@@ -84,6 +84,14 @@ add_sources () {
         echo "${myname}: adding sources to '$sources_file_modern'"
         printstanza "$m_arch" > "$sources_file_modern"
     fi
+    if [ -z "$add_traditional_sources" ] && [ -r "$sources_file_traditional" ]; then
+        echo "${myname}: removing sources file '$sources_file_traditional'"
+        rm "$sources_file_traditional"
+    fi
+    if [ -z "$add_modern_sources" ] && [ -r "$sources_file_modern" ]; then
+        echo "${myname}: removing sources file '$sources_file_modern'"
+        rm "$sources_file_modern"
+    fi
 }
 
 install_brave () {

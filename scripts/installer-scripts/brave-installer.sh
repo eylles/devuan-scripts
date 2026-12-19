@@ -11,6 +11,8 @@ keyring_url="https://brave-browser-apt-release.s3.brave.com"
 
 repo_url="$keyring_url"
 
+sources_file_traditional="/etc/apt/sources.list.d/brave-browser-release.list"
+
 fetch_keyring (){
     curl -fsSLo \
         "$keyring_path" \
@@ -38,7 +40,7 @@ add_sources () {
     suite="stable main"
     debsrc="deb [ ${m_arch} ${signer} ] ${url} ${suite}"
     echo "$debsrc" \
-        | tee /etc/apt/sources.list.d/brave-browser-release.list
+        | tee "$sources_file_traditional"
 }
 
 install_brave () {
@@ -49,7 +51,7 @@ install_brave () {
 main () {
     echo "${myname}: acquiring brave keyring"
     fetch_keyring
-    echo "${myname}: adding sources list to '/etc/apt/sources.list.d/brave-browser-release.list'"
+    echo "${myname}: adding sources list to '$sources_file_traditional'"
     add_sources
     echo "${myname}: installing brave"
     install_brave

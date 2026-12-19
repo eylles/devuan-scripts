@@ -97,9 +97,16 @@ add_sources () {
     fi
 }
 
+is_brave_installed () {
+    dpkg -l brave-browser | grep -q '^ii'
+}
+
 install_brave () {
-    apt update
-    apt install brave-browser -y
+    if ! is_brave_installed; then
+        echo "${myname}: installing brave"
+        apt update
+        apt install brave-browser -y
+    fi
 }
 
 main () {

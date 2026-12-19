@@ -11,7 +11,9 @@ keyring_url="https://brave-browser-apt-release.s3.brave.com"
 
 repo_url="$keyring_url"
 
-sources_file_traditional="/etc/apt/sources.list.d/brave-browser-release.list"
+apt_sources_dir="/etc/apt/sources.list.d"
+sources_file_traditional="${apt_sources_dir}/brave-browser-release.list"
+sources_file_modern="${apt_sources_dir}/brave-browser-release.sources"
 
 fetch_keyring (){
     curl -fsSLo \
@@ -30,6 +32,17 @@ printurl () {
     printf '%s' "${repo_url}/ "
     printf '%s' "stable main"
     printf '\n'
+}
+
+printstanza () {
+    printf '%s\n' "Types: deb"
+    printf '%s\n' "URIs: ${repo_url}"
+    printf '%s\n' "Suites: stable"
+    printf '%s\n' "Components: main"
+    if [ -n "$1" ]; then
+        printf '%s\n' "Architectures: ${1}"
+    fi
+    printf '%s\n' "Signed-By: ${keyring_path}"
 }
 
 add_sources () {

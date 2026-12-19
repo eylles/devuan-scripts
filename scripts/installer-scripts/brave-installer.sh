@@ -15,6 +15,10 @@ apt_sources_dir="/etc/apt/sources.list.d"
 sources_file_traditional="${apt_sources_dir}/brave-browser-release.list"
 sources_file_modern="${apt_sources_dir}/brave-browser-release.sources"
 
+sources_type="traditional"
+add_traditional_sources=""
+add_modern_sources=""
+
 fetch_keyring (){
     curl -fsSLo \
         "$keyring_path" \
@@ -60,8 +64,26 @@ add_sources () {
             m_arch="arm64"
             ;;
     esac
-    echo "${myname}: adding sources list to '$sources_file_traditional'"
-    printurl "$m_arch" > "$sources_file_traditional"
+    case "$sources_type" in
+        "traditional")
+            add_traditional_sources=1
+            ;;
+        "modern")
+            add_modern_sources=1
+            ;;
+        "both")
+            add_traditional_sources=1
+            add_modern_sources=1
+            ;;
+    esac
+    if [ -n "$add_traditional_sources" ]; then
+        echo "${myname}: adding sources list to '$sources_file_traditional'"
+        printurl "$m_arch" > "$sources_file_traditional"
+    fi
+    if [ -n "$add_modern_sources" ]; then
+        echo "${myname}: adding sources to '$sources_file_modern'"
+        printstanza "$m_arch" > "$sources_file_modern"
+    fi
 }
 
 install_brave () {
@@ -70,6 +92,20 @@ install_brave () {
 }
 
 main () {
+    case "$1" in
+        type|sources-type|--type|--sources-type|-t)
+            if [ -n "$2" ]; then
+                case "$2" in
+                    "traditional"|"modern"|"both")
+                        sources_type="$2"
+                        ;;
+                esac
+            fi
+            ;;
+        "traditional"|"modern"|"both")
+            sources_type="$1"
+            ;;
+    esac
     echo "${myname}: acquiring brave keyring"
     fetch_keyring
     add_sources
@@ -80,23 +116,25 @@ main () {
 
 case "$1" in
     run)
-        main
+        shift
+        main "$@"
     ;;
     install)
+        shift
         if [ "$( id -u )" -eq 0 ]; then
-            main
+            main "$@"
         else
             has_tty=""
             if tty | grep -qF -e "dev/tty" -e "dev/pts"; then
                 has_tty=1
             fi
             if [ -n "$has_tty" ]; then
-                sudo "$0" "run"
+                sudo "$0" "run" "$@"
             else
                 if [ -n "$SUDO_ASKPASS" ]; then
-                    sudo -A "$0" "run"
+                    sudo -A "$0" "run" "$@"
                 else
-                    pkexec sudo "$0" "run"
+                    pkexec sudo "$0" "run" "$@"
                 fi
             fi
         fi

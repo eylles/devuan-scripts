@@ -20,9 +20,12 @@ add_traditional_sources=""
 add_modern_sources=""
 
 fetch_keyring (){
-    curl -fsSLo \
-        "$keyring_path" \
-        "${keyring_url}/${keyring_name}"
+    if [ ! -r "$keyring_path" ]; then
+        echo "${myname}: acquiring brave keyring"
+        curl -fsSLo \
+            "$keyring_path" \
+            "${keyring_url}/${keyring_name}"
+    fi
 }
 
 printurl () {
@@ -114,10 +117,8 @@ main () {
             sources_type="$1"
             ;;
     esac
-    echo "${myname}: acquiring brave keyring"
     fetch_keyring
     add_sources
-    echo "${myname}: installing brave"
     install_brave
 }
 

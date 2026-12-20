@@ -1,6 +1,18 @@
 #!/bin/sh
 # displayd - X11 display & lid state daemon
 
+if [ -n "${XDG_RUNTIME_DIR:-}" ] && [ -n "${XDG_SESSION_ID:-}" ]; then
+    RUNTIME_DIR="${XDG_RUNTIME_DIR}/display/${XDG_SESSION_ID}"
+else
+    RUNTIME_DIR="${XDG_RUNTIME_DIR:-/tmp}/displayselect"
+fi
+
+mkdir -p "$RUNTIME_DIR"
+EVENT_FIFO="${RUNTIME_DIR}/displayd.fifo"
+
+UDEV_PID=""
+ACPI_PID=""
+
 get_lid_state() {
     for lid in /proc/acpi/button/lid/*/state; do
         [ -r "$lid" ] || continue
@@ -40,20 +52,33 @@ apply_layout() {
 }
 
 cleanup() {
-    # Kill background monitor subshells on exit
-    kill 0 2>/dev/null
+    trap - EXIT INT TERM HUP QUIT
+    [ -n "$UDEV_PID" ] && kill -TERM "$UDEV_PID" 2>/dev/null
+    [ -n "$ACPI_PID" ] && kill -TERM "$ACPI_PID" 2>/dev/null
+    rm -f "$EVENT_FIFO"
+    exit 0
 }
-trap cleanup EXIT INT TERM
+
+trap cleanup EXIT INT TERM HUP QUIT
+
+# Recreate a clean FIFO for event multiplexing
+rm -f "$EVENT_FIFO"
+mkfifo -m 600 "$EVENT_FIFO"
 
 # Apply initial state on startup
 apply_layout
 
-# Stream udev DRM events and ACPI lid events
-{
-    udevadm monitor --udev --subsystem-match=drm &
-    acpi_listen &
-    wait
-} | while IFS= read -r line; do
+# Start monitors as direct children of displayd so $! captures their exact PIDs
+udevadm monitor --udev --subsystem-match=drm </dev/null >"$EVENT_FIFO" 2>/dev/null &
+UDEV_PID=$!
+
+acpi_listen </dev/null >"$EVENT_FIFO" 2>/dev/null &
+ACPI_PID=$!
+
+# Open the FIFO read-write on FD 3 so read never hits EOF if one writer restarts
+exec 3<>"$EVENT_FIFO"
+
+while IFS= read -r line <&3; do
     case "$line" in
         *drm*|*button/lid*)
             apply_layout

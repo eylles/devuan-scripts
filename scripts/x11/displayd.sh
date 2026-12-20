@@ -9,6 +9,24 @@ fi
 
 mkdir -p "$RUNTIME_DIR"
 EVENT_FIFO="${RUNTIME_DIR}/displayd.fifo"
+MY_PID_FILE="${RUNTIME_DIR}/displayd.pid"
+INSTANCE_PID=""
+
+MY_PID="${$}"
+MY_NAME="${0##*/}"
+
+if [ -r "$MY_PID_FILE" ]; then
+    INSTANCE_PID="$(cat "$MY_PID_FILE")"
+    if [ -n "$INSTANCE_PID" ] && [ "$MY_PID" -ne "$INSTANCE_PID" ]; then
+        printf '[%s] %s %s: %s\n' "$(date +'%Y-%m-%d %H:%M:%S')" "$MY_NAME" "$MY_PID" \
+            "another instance of $MY_NAME with pid '$INSTANCE_PID' is already running!"
+        exit 2
+    fi
+else
+    printf '%s\n' "$MY_PID" > "$MY_PID_FILE"
+    printf '[%s] %s %s: %s\n' "$(date +'%Y-%m-%d %H:%M:%S')" "$MY_NAME" "$MY_PID" \
+        "started"
+fi
 
 UDEV_PID=""
 ACPI_PID=""
@@ -55,6 +73,7 @@ cleanup() {
     trap - EXIT INT TERM HUP QUIT
     [ -n "$UDEV_PID" ] && kill -TERM "$UDEV_PID" 2>/dev/null
     [ -n "$ACPI_PID" ] && kill -TERM "$ACPI_PID" 2>/dev/null
+    rm -f "$MY_PID_FILE"
     rm -f "$EVENT_FIFO"
     exit 0
 }

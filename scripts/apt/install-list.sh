@@ -107,6 +107,7 @@ fuseiso
 fuse-zip
 pmount
 imagemagick
+ffmpegthumbnailer
 "
 
 zsh="

@@ -50,8 +50,24 @@ fi
 UDEV_PID=""
 ACPI_PID=""
 READER_PID=""
-# 0 = running, 1 = exit, 2 = reload (re-exec)
-DAEMON_STATE=0
+
+# Daemon lifecycle states
+
+# Type: int
+# value: 0
+STATE_RUNNING=0
+# Type: int
+# value: 1
+STATE_EXIT=1
+# Type: int
+# value: 2
+STATE_RELOAD=2
+# Type: int
+# current daemon state, one of:
+# STATE_RUNNING: 0
+# STATE_EXIT: 1
+# STATE_RELOAD: 2
+DAEMON_STATE="$STATE_RUNNING"
 
 get_lid_state() {
     for lid in /proc/acpi/button/lid/*/state; do
@@ -134,11 +150,11 @@ cleanup_resources() {
 }
 
 handle_exit() {
-    DAEMON_STATE=1
+    DAEMON_STATE="$STATE_EXIT"
 }
 
 handle_reload() {
-    DAEMON_STATE=2
+    DAEMON_STATE="$STATE_RELOAD"
 }
 
 ipcHandler "BOOT_SWEEP"
@@ -186,7 +202,7 @@ ACPI_PID=$!
 READER_PID=$!
 
 # Main event loop yielding via POSIX wait
-while [ "$DAEMON_STATE" -eq 0 ] && [ -p "$EVENT_FIFO" ]; do
+while [ "$DAEMON_STATE" -eq "$STATE_RUNNING" ] && [ -p "$EVENT_FIFO" ]; do
     wait "$READER_PID" 2>/dev/null
 done
 
@@ -194,7 +210,7 @@ done
 trap - EXIT INT TERM QUIT HUP USR1 USR2
 cleanup_resources
 
-if [ "$DAEMON_STATE" -eq 2 ]; then
+if [ "$DAEMON_STATE" -eq "$STATE_RELOAD" ]; then
     export DISPLAYD_RELOADED="$_true"
     exec "$0" "$@"
 fi

@@ -3,6 +3,21 @@
 # script to select displays
 # heavily modified from a luke smith script
 
+# unix command line compatible booleans
+
+# Type: int
+# value: 0
+_true=0
+# Type: int
+# value: 1
+_false=1
+
+# error exit
+
+# Type: int
+# value: 2
+_error=2
+
 DATA_DIR="${XDG_DATA_HOME:-${HOME}/.local/share}/displayselect"
 CONF_DIR="${XDG_CONFIG_HOME:-${HOME}/.config}/displayselect"
 
@@ -39,10 +54,10 @@ classify_displays() {
     done
 }
 
-# Usage: get_eligible_screens <exclude_internal: 0|1>
+# Usage: get_eligible_screens <exclude_internal: $_true|$_false>
 get_eligible_screens() {
-    exclude_internal="${1:-0}"
-    if [ "$exclude_internal" -eq 1 ] && [ -r "${RUNTIME_DIR}/internal.0" ]; then
+    exclude_internal="${1:-$_false}"
+    if [ "$exclude_internal" -eq "$_true" ] && [ -r "${RUNTIME_DIR}/internal.0" ]; then
         int_out=$(cat "${RUNTIME_DIR}/internal.0")
         printf '%s\n' "$screens" | grep -vx "$int_out"
     else
@@ -50,14 +65,14 @@ get_eligible_screens() {
     fi
 }
 
-# Usage: resolve_target <internal|external|output_name> [exclude_internal: 0|1]
+# Usage: resolve_target <internal|external|output_name> [exclude_internal: $_true|$_false]
 resolve_target() {
     target_spec="$1"
-    exclude_internal="${2:-0}"
+    exclude_internal="${2:-$_false}"
 
     case "$target_spec" in
         internal)
-            [ "$exclude_internal" -eq 1 ] && return 1
+            [ "$exclude_internal" -eq "$_true" ] && return "$_false"
             [ -r "${RUNTIME_DIR}/internal.0" ] && cat "${RUNTIME_DIR}/internal.0"
             ;;
         external)
@@ -73,11 +88,11 @@ resolve_target() {
 get_off_args() {
     keep_list="$*"
     for out in $(printf '%s\n' "$allposs" | awk '{print $1}'); do
-        keep=0
+        keep="$_false"
         for k in $keep_list; do
-            [ "$out" = "$k" ] && keep=1 && break
+            [ "$out" = "$k" ] && keep="$_true" && break
         done
-        [ "$keep" -eq 0 ] && printf -- '--output %s --off ' "$out"
+        [ "$keep" -eq "$_false" ] && printf -- '--output %s --off ' "$out"
     done
 }
 
@@ -95,39 +110,40 @@ postrun() {
     fi
 }
 
-# Usage: apply_single <internal|external|output> [save: 0|1]
+# Usage: apply_single <internal|external|output> [save: $_true|$_false]
 apply_single() {
-    target=$(resolve_target "$1" 0)
-    save_flag="${2:-1}"
-    [ -z "$target" ] && return 1
+    target=$(resolve_target "$1" "$_false")
+    save_flag="${2:-$_true}"
+    [ -z "$target" ] && return "$_false"
 
     off_args=$(get_off_args "$target")
     # shellcheck disable=SC2086
     xrandr --output "$target" --primary --auto --scale 1.0x1.0 $off_args
-    [ "$save_flag" -eq 1 ] && save_state "single" "single" "$target"
+    [ "$save_flag" -eq "$_true" ] && save_state "single" "single" "$target"
+    return "$_true"
 }
 
-# Usage: apply_primary_dual <internal|external|output> [left|right] [exclude_internal: 0|1] [save: 0|1]
+# Usage: apply_primary_dual <internal|external|output> [left|right] [exclude_internal: $_true|$_false] [save: $_true|$_false]
 apply_primary_dual() {
     primary_spec="$1"
     direction="${2:-right}"
-    exclude_internal="${3:-0}"
-    save_flag="${4:-1}"
+    exclude_internal="${3:-$_false}"
+    save_flag="${4:-$_true}"
 
     elig=$(get_eligible_screens "$exclude_internal")
     primary=$(resolve_target "$primary_spec" "$exclude_internal")
     [ -z "$primary" ] && primary=$(printf '%s\n' "$elig" | head -n 1)
 
-    if [ "$primary_spec" = "internal" ] && [ "$exclude_internal" -eq 0 ]; then
-        secondary=$(resolve_target "external" 0)
-    elif [ "$primary_spec" = "external" ] && [ "$exclude_internal" -eq 0 ]; then
-        secondary=$(resolve_target "internal" 0)
+    if [ "$primary_spec" = "internal" ] && [ "$exclude_internal" -eq "$_false" ]; then
+        secondary=$(resolve_target "external" "$_false")
+    elif [ "$primary_spec" = "external" ] && [ "$exclude_internal" -eq "$_false" ]; then
+        secondary=$(resolve_target "internal" "$_false")
         [ -z "$secondary" ] && secondary=$(printf '%s\n' "$elig" | grep -vx "$primary" | head -n 1)
     else
         secondary=$(printf '%s\n' "$elig" | grep -vx "$primary" | head -n 1)
     fi
 
-    [ -z "$primary" ] || [ -z "$secondary" ] && return 1
+    [ -z "$primary" ] || [ -z "$secondary" ] && return "$_false"
 
     off_args=$(get_off_args "$primary" "$secondary")
     # shellcheck disable=SC2086
@@ -135,19 +151,20 @@ apply_primary_dual() {
            --output "$secondary" --"${direction}-of" "$primary" --auto --scale 1.0x1.0 \
            $off_args
 
-    if [ "$save_flag" -eq 1 ]; then
+    if [ "$save_flag" -eq "$_true" ]; then
         state_name="dual"
-        [ "$exclude_internal" -eq 1 ] && state_name="dual_ext"
+        [ "$exclude_internal" -eq "$_true" ] && state_name="dual_ext"
         save_state "$state_name" "extend" "$primary" "$secondary" "$direction"
     fi
+    return "$_true"
 }
 
-# Usage: apply_primary_triple <internal|external|output> [left|right] [exclude_internal: 0|1] [save: 0|1]
+# Usage: apply_primary_triple <internal|external|output> [left|right] [exclude_internal: $_true|$_false] [save: $_true|$_false]
 apply_primary_triple() {
     primary_spec="$1"
     direction="${2:-right}"
-    exclude_internal="${3:-0}"
-    save_flag="${4:-1}"
+    exclude_internal="${3:-$_false}"
+    save_flag="${4:-$_true}"
     opp_dir="left"
     [ "$direction" = "left" ] && opp_dir="right"
 
@@ -156,7 +173,7 @@ apply_primary_triple() {
     [ -z "$primary" ] && primary=$(printf '%s\n' "$elig" | head -n 1)
 
     # Priority for secondary: internal (if allowed and not primary), then lowest-index external
-    if [ "$exclude_internal" -eq 0 ] && [ "$primary_spec" != "internal" ] && [ -r "${RUNTIME_DIR}/internal.0" ]; then
+    if [ "$exclude_internal" -eq "$_false" ] && [ "$primary_spec" != "internal" ] && [ -r "${RUNTIME_DIR}/internal.0" ]; then
         secondary=$(cat "${RUNTIME_DIR}/internal.0")
     else
         secondary=$(printf '%s\n' "$elig" | grep -vx "$primary" | head -n 1)
@@ -164,7 +181,7 @@ apply_primary_triple() {
 
     tertiary=$(printf '%s\n' "$elig" | grep -vx "$primary" | grep -vx "$secondary" | head -n 1)
 
-    [ -z "$primary" ] || [ -z "$secondary" ] || [ -z "$tertiary" ] && return 1
+    [ -z "$primary" ] || [ -z "$secondary" ] || [ -z "$tertiary" ] && return "$_false"
 
     off_args=$(get_off_args "$primary" "$secondary" "$tertiary")
     # shellcheck disable=SC2086
@@ -173,48 +190,49 @@ apply_primary_triple() {
            --output "$tertiary" --"${opp_dir}-of" "$primary" --auto --scale 1.0x1.0 \
            $off_args
 
-    if [ "$save_flag" -eq 1 ]; then
+    if [ "$save_flag" -eq "$_true" ]; then
         state_name="triple"
-        [ "$exclude_internal" -eq 1 ] && state_name="triple_ext"
+        [ "$exclude_internal" -eq "$_true" ] && state_name="triple_ext"
         save_state "$state_name" "$primary" "$secondary" "$tertiary" "$direction" "$opp_dir"
     fi
+    return "$_true"
 }
 
 # Wrapper selecting dual vs triple based on eligible screen count
-# Usage: apply_primary <internal|external|output> [left|right] [exclude_internal: 0|1] [save: 0|1]
+# Usage: apply_primary <internal|external|output> [left|right] [exclude_internal: $_true|$_false] [save: $_true|$_false]
 apply_primary() {
-    exclude_internal="${3:-0}"
+    exclude_internal="${3:-$_false}"
     elig_count=$(get_eligible_screens "$exclude_internal" | wc -l)
 
     if [ "$elig_count" -ge 3 ]; then
-        apply_primary_triple "$1" "${2:-right}" "$exclude_internal" "${4:-1}"
+        apply_primary_triple "$1" "${2:-right}" "$exclude_internal" "${4:-$_true}"
     elif [ "$elig_count" -eq 2 ]; then
-        apply_primary_dual "$1" "${2:-right}" "$exclude_internal" "${4:-1}"
+        apply_primary_dual "$1" "${2:-right}" "$exclude_internal" "${4:-$_true}"
     else
-        apply_single "$1" "${4:-1}"
+        apply_single "$1" "${4:-$_true}"
     fi
 }
 
-# Usage: apply_mirror <internal|external|output> [exclude_internal: 0|1] [save: 0|1]
+# Usage: apply_mirror <internal|external|output> [exclude_internal: $_true|$_false] [save: $_true|$_false]
 apply_mirror() {
     opt_spec="$1"
-    exclude_internal="${2:-0}"
-    save_flag="${3:-1}"
+    exclude_internal="${2:-$_false}"
+    save_flag="${3:-$_true}"
 
     elig=$(get_eligible_screens "$exclude_internal")
     opt_target=$(resolve_target "$opt_spec" "$exclude_internal")
     [ -z "$opt_target" ] && opt_target=$(printf '%s\n' "$elig" | head -n 1)
 
-    if [ "$opt_spec" = "internal" ] && [ "$exclude_internal" -eq 0 ]; then
-        other_target=$(resolve_target "external" 0)
-    elif [ "$opt_spec" = "external" ] && [ "$exclude_internal" -eq 0 ]; then
-        other_target=$(resolve_target "internal" 0)
+    if [ "$opt_spec" = "internal" ] && [ "$exclude_internal" -eq "$_false" ]; then
+        other_target=$(resolve_target "external" "$_false")
+    elif [ "$opt_spec" = "external" ] && [ "$exclude_internal" -eq "$_false" ]; then
+        other_target=$(resolve_target "internal" "$_false")
         [ -z "$other_target" ] && other_target=$(printf '%s\n' "$elig" | grep -vx "$opt_target" | head -n 1)
     else
         other_target=$(printf '%s\n' "$elig" | grep -vx "$opt_target" | head -n 1)
     fi
 
-    [ -z "$opt_target" ] || [ -z "$other_target" ] && return 1
+    [ -z "$opt_target" ] || [ -z "$other_target" ] && return "$_false"
 
     res_opt=$(xrandr --query | sed -n "/^${opt_target} connected/,/\+/p" | tail -n 1 | awk '{print $1}')
     res_oth=$(xrandr --query | sed -n "/^${other_target} connected/,/\+/p" | tail -n 1 | awk '{print $1}')
@@ -233,19 +251,20 @@ apply_mirror() {
            --output "$other_target" --auto --same-as "$opt_target" --scale "${scale_x}x${scale_y}" \
            $off_args
 
-    if [ "$save_flag" -eq 1 ]; then
+    if [ "$save_flag" -eq "$_true" ]; then
         state_name="dual"
-        [ "$exclude_internal" -eq 1 ] && state_name="dual_ext"
+        [ "$exclude_internal" -eq "$_true" ] && state_name="dual_ext"
         save_state "$state_name" "mirror" "$opt_target" "$other_target"
     fi
+    return "$_true"
 }
 
-# Usage: restore_dual <exclude_internal: 0|1>
+# Usage: restore_dual <exclude_internal: $_true|$_false>
 restore_dual() {
-    exclude_internal="${1:-0}"
+    exclude_internal="${1:-$_false}"
     elig=$(get_eligible_screens "$exclude_internal")
     state_file="${DATA_DIR}/dual"
-    [ "$exclude_internal" -eq 1 ] && state_file="${DATA_DIR}/dual_ext"
+    [ "$exclude_internal" -eq "$_true" ] && state_file="${DATA_DIR}/dual_ext"
 
     if [ -r "$state_file" ]; then
         set -- $(cat "$state_file")
@@ -257,27 +276,27 @@ restore_dual() {
         if printf '%s\n' "$elig" | grep -qx "$p_out" && \
            printf '%s\n' "$elig" | grep -qx "$s_out"; then
             case "$mode" in
-                mirror) apply_mirror "$p_out" "$exclude_internal" 0 ;;
-                extend) apply_primary_dual "$p_out" "${dir:-right}" "$exclude_internal" 0 ;;
+                mirror) apply_mirror "$p_out" "$exclude_internal" "$_false" ;;
+                extend) apply_primary_dual "$p_out" "${dir:-right}" "$exclude_internal" "$_false" ;;
             esac
             return $?
         fi
     fi
 
     # Fallback without clobbering saved interactive preferences
-    if [ "$exclude_internal" -eq 1 ]; then
-        apply_primary_dual "external" "right" 1 0
+    if [ "$exclude_internal" -eq "$_true" ]; then
+        apply_primary_dual "external" "right" "$_true" "$_false"
     else
-        apply_primary_dual "internal" "right" 0 0
+        apply_primary_dual "internal" "right" "$_false" "$_false"
     fi
 }
 
-# Usage: restore_triple <exclude_internal: 0|1>
+# Usage: restore_triple <exclude_internal: $_true|$_false>
 restore_triple() {
-    exclude_internal="${1:-0}"
+    exclude_internal="${1:-$_false}"
     elig=$(get_eligible_screens "$exclude_internal")
     state_file="${DATA_DIR}/triple"
-    [ "$exclude_internal" -eq 1 ] && state_file="${DATA_DIR}/triple_ext"
+    [ "$exclude_internal" -eq "$_true" ] && state_file="${DATA_DIR}/triple_ext"
 
     if [ -r "$state_file" ]; then
         set -- $(cat "$state_file")
@@ -296,22 +315,22 @@ restore_triple() {
                    --output "$s_out" --"${dir}-of" "$p_out" --auto --scale 1.0x1.0 \
                    --output "$t_out" --"${opp_dir}-of" "$p_out" --auto --scale 1.0x1.0 \
                    $off_args
-            return 0
+            return "$_true"
         fi
     fi
 
     # Fallback without clobbering saved interactive preferences
-    if [ "$exclude_internal" -eq 1 ]; then
-        apply_primary_triple "external" "right" 1 0
+    if [ "$exclude_internal" -eq "$_true" ]; then
+        apply_primary_triple "external" "right" "$_true" "$_false"
     else
-        apply_primary_triple "internal" "right" 0 0
+        apply_primary_triple "internal" "right" "$_false" "$_false"
     fi
 }
 
 # Usage: restore_multi <internal-on|internal-off>
 restore_multi() {
-    exclude_internal=0
-    [ "$1" = "internal-off" ] && exclude_internal=1
+    exclude_internal="$_false"
+    [ "$1" = "internal-off" ] && exclude_internal="$_true"
 
     elig=$(get_eligible_screens "$exclude_internal")
     elig_count=$(printf '%s\n' "$elig" | sed '/^$/d' | wc -l)
@@ -319,11 +338,11 @@ restore_multi() {
     case "$elig_count" in
         0)
             # Safety fallback if internal-off was requested with no external screen
-            apply_single "internal" 0
+            apply_single "internal" "$_false"
             ;;
         1)
             single_out=$(printf '%s\n' "$elig" | head -n 1)
-            apply_single "$single_out" 0
+            apply_single "$single_out" "$_false"
             ;;
         2)
             restore_dual "$exclude_internal"
@@ -336,39 +355,39 @@ restore_multi() {
 
 # --- Interactive dmenu functions ---
 
-# Usage: twoscreen <exclude_internal: 0|1>
+# Usage: twoscreen <exclude_internal: $_true|$_false>
 twoscreen() {
-    exclude_internal="${1:-0}"
+    exclude_internal="${1:-$_false}"
     elig=$(get_eligible_screens "$exclude_internal")
 
     mirror=$(printf "no\nyes" | dmenu -i -p "Mirror displays?")
     if [ "$mirror" = "yes" ]; then
         opt=$(printf '%s\n' "$elig" | dmenu -i -p "Optimize resolution for:")
-        [ -z "$opt" ] && exit 1
-        apply_mirror "$opt" "$exclude_internal" 1
+        [ -z "$opt" ] && exit "$_false"
+        apply_mirror "$opt" "$exclude_internal" "$_true"
     else
         primary=$(printf '%s\n' "$elig" | dmenu -i -p "Select primary display:")
-        [ -z "$primary" ] && exit 1
+        [ -z "$primary" ] && exit "$_false"
         secondary=$(printf '%s\n' "$elig" | grep -vx "$primary")
         direction=$(printf "left\nright" | dmenu -i -p "What side of $primary should $secondary be on?")
-        [ -z "$direction" ] && exit 1
-        apply_primary_dual "$primary" "$direction" "$exclude_internal" 1
+        [ -z "$direction" ] && exit "$_false"
+        apply_primary_dual "$primary" "$direction" "$exclude_internal" "$_true"
     fi
 }
 
-# Usage: morescreen <exclude_internal: 0|1>
+# Usage: morescreen <exclude_internal: $_true|$_false>
 morescreen() {
-    exclude_internal="${1:-0}"
+    exclude_internal="${1:-$_false}"
     elig=$(get_eligible_screens "$exclude_internal")
 
     primary=$(printf '%s\n' "$elig" | dmenu -i -p "Select primary display:")
-    [ -z "$primary" ] && exit 1
+    [ -z "$primary" ] && exit "$_false"
     secondary=$(printf '%s\n' "$elig" | grep -vx "$primary" | dmenu -i -p "Select secondary display:")
-    [ -z "$secondary" ] && exit 1
+    [ -z "$secondary" ] && exit "$_false"
     direction=$(printf "left\nright" | dmenu -i -p "What side of $primary should $secondary be on?")
-    [ -z "$direction" ] && exit 1
+    [ -z "$direction" ] && exit "$_false"
     tertiary=$(printf '%s\n' "$elig" | grep -vx "$primary" | grep -vx "$secondary" | dmenu -i -p "Select third display:")
-    [ -z "$tertiary" ] && exit 1
+    [ -z "$tertiary" ] && exit "$_false"
 
     opp_dir=$(printf "left\nright" | grep -vx "$direction")
     off_args=$(get_off_args "$primary" "$secondary" "$tertiary")
@@ -379,13 +398,13 @@ morescreen() {
            $off_args
 
     state_name="triple"
-    [ "$exclude_internal" -eq 1 ] && state_name="triple_ext"
+    [ "$exclude_internal" -eq "$_true" ] && state_name="triple_ext"
     save_state "$state_name" "$primary" "$secondary" "$tertiary" "$direction" "$opp_dir"
 }
 
-# Usage: multimon <exclude_internal: 0|1>
+# Usage: multimon <exclude_internal: $_true|$_false>
 multimon() {
-    exclude_internal="${1:-0}"
+    exclude_internal="${1:-$_false}"
     elig=$(get_eligible_screens "$exclude_internal")
     case "$(printf '%s\n' "$elig" | wc -l)" in
         2) twoscreen "$exclude_internal" ;;
@@ -395,25 +414,25 @@ multimon() {
 
 interactive_menu() {
     if [ "$(printf '%s\n' "$screens" | wc -l)" -lt 2 ]; then
-        apply_single "$screens" 1
+        apply_single "$screens" "$_true"
         postrun
         notify-send "💻 Only one screen detected." "Using it in its optimal settings..."
-        exit 0
+        exit "$_true"
     fi
 
-    ext_count=$(get_eligible_screens 1 | sed '/^$/d' | wc -l)
+    ext_count=$(get_eligible_screens "$_true" | sed '/^$/d' | wc -l)
     menu_opts=$(printf "%s\nmulti-monitor" "$screens")
     if [ "$ext_count" -ge 2 ] && [ -r "${RUNTIME_DIR}/internal.0" ]; then
         menu_opts=$(printf "%s\nmulti-monitor (external only)" "$menu_opts")
     fi
     menu_opts=$(printf "%s\nmanual selection" "$menu_opts")
 
-    chosen=$(printf '%s\n' "$menu_opts" | dmenu -i -p "Select display arrangement:") || exit 0
+    chosen=$(printf '%s\n' "$menu_opts" | dmenu -i -p "Select display arrangement:") || exit "$_true"
     case "$chosen" in
-        "manual selection") arandr ; exit 0 ;;
-        "multi-monitor") multimon 0 ;;
-        "multi-monitor (external only)") multimon 1 ;;
-        *) apply_single "$chosen" 1 ;;
+        "manual selection") arandr ; exit "$_true" ;;
+        "multi-monitor") multimon "$_false" ;;
+        "multi-monitor (external only)") multimon "$_true" ;;
+        *) apply_single "$chosen" "$_true" ;;
     esac
 }
 
@@ -426,25 +445,25 @@ case "${1:-}" in
         interactive_menu
         ;;
     single)
-        [ -z "${2:-}" ] && { printf 'Usage: %s single <internal|external>\n' "$0" >&2; exit 2; }
-        apply_single "$2" 1
+        [ -z "${2:-}" ] && { printf 'Usage: %s single <internal|external>\n' "$0" >&2; exit "$_error"; }
+        apply_single "$2" "$_true"
         ;;
     primary)
-        [ -z "${2:-}" ] && { printf 'Usage: %s primary <internal|external> [left|right]\n' "$0" >&2; exit 2; }
-        apply_primary "$2" "${3:-right}" 0 1
+        [ -z "${2:-}" ] && { printf 'Usage: %s primary <internal|external> [left|right]\n' "$0" >&2; exit "$_error"; }
+        apply_primary "$2" "${3:-right}" "$_false" "$_true"
         ;;
     mirror)
-        [ -z "${2:-}" ] && { printf 'Usage: %s mirror <internal|external>\n' "$0" >&2; exit 2; }
-        apply_mirror "$2" 0 1
+        [ -z "${2:-}" ] && { printf 'Usage: %s mirror <internal|external>\n' "$0" >&2; exit "$_error"; }
+        apply_mirror "$2" "$_false" "$_true"
         ;;
     dual)
-        exclude=0
-        [ "${2:-}" = "internal-off" ] && exclude=1
+        exclude="$_false"
+        [ "${2:-}" = "internal-off" ] && exclude="$_true"
         restore_dual "$exclude"
         ;;
     triple)
-        exclude=0
-        [ "${2:-}" = "internal-off" ] && exclude=1
+        exclude="$_false"
+        [ "${2:-}" = "internal-off" ] && exclude="$_true"
         restore_triple "$exclude"
         ;;
     multi)
@@ -454,14 +473,15 @@ case "${1:-}" in
                 ;;
             *)
                 printf 'Usage: %s multi [internal-on|internal-off]\n' "$0" >&2
-                exit 2
+                exit "$_error"
                 ;;
         esac
         ;;
     *)
         printf 'Usage: %s [single|primary|mirror|dual|triple|multi] [args...]\n' "$0" >&2
-        exit 2
+        exit "$_error"
         ;;
 esac
 
 postrun
+exit "$_true"

@@ -1,6 +1,21 @@
 #!/bin/sh
 # displayd - X11 display & lid state daemon
 
+# unix command line compatible booleans
+
+# Type: int
+# value: 0
+_true=0
+# Type: int
+# value: 1
+_false=1
+
+# error exit
+
+# Type: int
+# value: 2
+_error=2
+
 if [ -n "${XDG_RUNTIME_DIR:-}" ] && [ -n "${XDG_SESSION_ID:-}" ]; then
     RUNTIME_DIR="${XDG_RUNTIME_DIR}/display/${XDG_SESSION_ID}"
 else
@@ -21,12 +36,12 @@ if [ -r "$MY_PID_FILE" ]; then
     if [ -n "$INSTANCE_PID" ] && [ "$MY_PID" -ne "$INSTANCE_PID" ] && kill -0 "$INSTANCE_PID" 2>/dev/null; then
         printf '[%s] %s %s: %s\n' "$(date +'%Y-%m-%d %H:%M:%S')" "$MY_NAME" "$MY_PID" \
             "another instance of $MY_NAME with pid '$INSTANCE_PID' is already running!" >&2
-        exit 2
+        exit "$_error"
     fi
 fi
 
 printf '%s\n' "$MY_PID" > "$MY_PID_FILE"
-if [ "${DISPLAYD_RELOADED:-0}" -eq 1 ]; then
+if [ "${DISPLAYD_RELOADED:-$_false}" -eq "$_true" ]; then
     printf '[%s] %s %s: %s\n' "$(date +'%Y-%m-%d %H:%M:%S')" "$MY_NAME" "$MY_PID" "reloaded"
 else
     printf '[%s] %s %s: %s\n' "$(date +'%Y-%m-%d %H:%M:%S')" "$MY_NAME" "$MY_PID" "started"
@@ -42,11 +57,12 @@ get_lid_state() {
     for lid in /proc/acpi/button/lid/*/state; do
         [ -r "$lid" ] || continue
         case "$(cat "$lid")" in
-            *closed*) printf 'closed\n'; return 0 ;;
-            *open*)   printf 'open\n';   return 0 ;;
+            *closed*) printf 'closed\n'; return "$_true" ;;
+            *open*)   printf 'open\n';   return "$_true" ;;
         esac
     done
     printf 'open\n'
+    return "$_true"
 }
 
 is_external_connected() {
@@ -56,10 +72,10 @@ is_external_connected() {
             *eDP*|*LVDS*) continue ;;
         esac
         if [ "$(cat "$status_file")" = "connected" ]; then
-            return 0
+            return "$_true"
         fi
     done
-    return 1
+    return "$_false"
 }
 
 apply_layout() {
@@ -85,21 +101,21 @@ ipcHandler() {
             ;;
     esac
 
-    need_apply=0
+    need_apply="$_false"
     for active_work_file in "${QUEUE_FILE}."*.work; do
         if [ -f "$active_work_file" ]; then
-            need_apply=1
+            need_apply="$_true"
             rm -f "$active_work_file"
         fi
     done
 
     case "$1" in
         "BOOT_SWEEP")
-            need_apply=0
+            need_apply="$_false"
             ;;
     esac
 
-    if [ "$need_apply" -eq 1 ]; then
+    if [ "$need_apply" -eq "$_true" ]; then
         apply_layout
     fi
 }
@@ -135,7 +151,7 @@ rm -f "$EVENT_FIFO"
 mkfifo -m 600 "$EVENT_FIFO"
 
 # Apply initial state on fresh startup (skip redundant flicker on HUP/USR2 reload)
-if [ "${DISPLAYD_RELOADED:-0}" -ne 1 ]; then
+if [ "${DISPLAYD_RELOADED:-$_false}" -ne "$_true" ]; then
     sleep 0.5
     apply_layout
 fi
@@ -179,8 +195,8 @@ trap - EXIT INT TERM QUIT HUP USR1 USR2
 cleanup_resources
 
 if [ "$DAEMON_STATE" -eq 2 ]; then
-    export DISPLAYD_RELOADED=1
+    export DISPLAYD_RELOADED="$_true"
     exec "$0" "$@"
 fi
 
-exit 0
+exit "$_true"

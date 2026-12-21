@@ -9,6 +9,7 @@ fi
 
 mkdir -p "$RUNTIME_DIR"
 EVENT_FIFO="${RUNTIME_DIR}/displayd.fifo"
+QUEUE_FILE="${RUNTIME_DIR}/queue"
 MY_PID_FILE="${RUNTIME_DIR}/displayd.pid"
 INSTANCE_PID=""
 
@@ -29,6 +30,8 @@ printf '[%s] %s %s: %s\n' "$(date +'%Y-%m-%d %H:%M:%S')" "$MY_NAME" "$MY_PID" "s
 
 UDEV_PID=""
 ACPI_PID=""
+READER_PID=""
+STOP_DAEMON=0
 
 get_lid_state() {
     for lid in /proc/acpi/button/lid/*/state; do
@@ -55,8 +58,6 @@ is_external_connected() {
 }
 
 apply_layout() {
-    # Allow DRM/EDID negotiation to settle after hotplug
-    sleep 0.5
     if is_external_connected; then
         if [ "$(get_lid_state)" = "closed" ]; then
             displayselect.sh single external
@@ -68,38 +69,89 @@ apply_layout() {
     fi
 }
 
+ipcHandler() {
+    case "$1" in
+        "BOOT_SWEEP")
+            rm -f "$QUEUE_FILE"
+            ;;
+        *)
+            # Settle window so burst DRM/ACPI events accumulate as .work files
+            sleep 0.5
+            ;;
+    esac
+
+    need_apply=0
+    for active_work_file in "${QUEUE_FILE}."*.work; do
+        if [ -f "$active_work_file" ]; then
+            need_apply=1
+            rm -f "$active_work_file"
+        fi
+    done
+
+    case "$1" in
+        "BOOT_SWEEP")
+            need_apply=1
+            ;;
+    esac
+
+    if [ "$need_apply" -eq 1 ]; then
+        apply_layout
+    fi
+}
+
+nudge() {
+    kill -USR1 "$MY_PID" 2>/dev/null
+}
+
 cleanup() {
     trap - EXIT INT TERM HUP QUIT
+    STOP_DAEMON=1
+    [ -n "$READER_PID" ] && kill -TERM "$READER_PID" 2>/dev/null
     [ -n "$UDEV_PID" ] && kill -TERM "$UDEV_PID" 2>/dev/null
     [ -n "$ACPI_PID" ] && kill -TERM "$ACPI_PID" 2>/dev/null
-    rm -f "$MY_PID_FILE"
-    rm -f "$EVENT_FIFO"
+    rm -f "$MY_PID_FILE" "$EVENT_FIFO" "${QUEUE_FILE}" "${QUEUE_FILE}."*.work
     exit 0
 }
 
-trap cleanup EXIT INT TERM HUP QUIT
+ipcHandler "BOOT_SWEEP"
+trap 'ipcHandler' USR1
+trap 'cleanup' EXIT INT TERM HUP QUIT
 
 # Recreate a clean FIFO for event multiplexing
 rm -f "$EVENT_FIFO"
 mkfifo -m 600 "$EVENT_FIFO"
 
-# Apply initial state on startup
-apply_layout
-
-# Start monitors as direct children of displayd so $! captures their exact PIDs
+# Start hardware monitors as direct children so $! captures their exact PIDs
 udevadm monitor --udev --subsystem-match=drm </dev/null >"$EVENT_FIFO" 2>/dev/null &
 UDEV_PID=$!
 
 acpi_listen </dev/null >"$EVENT_FIFO" 2>/dev/null &
 ACPI_PID=$!
 
-# Open the FIFO read-write on FD 3 so read never hits EOF if one writer restarts
-exec 3<>"$EVENT_FIFO"
+# Background FIFO reader modeled after shed's daemon_cycle
+(
+    WORK_COUNTER=0
+    # Open FIFO read-write on FD 3 so read never hits EOF if one writer restarts
+    exec 3<>"$EVENT_FIFO"
+    while [ -p "$EVENT_FIFO" ]; do
+        if IFS= read -r RawInput <&3; then
+            case "$RawInput" in
+                *drm*|*button/lid*)
+                    printf '%s\n' "$RawInput" > "$QUEUE_FILE"
+                    WORK_COUNTER=$((WORK_COUNTER + 1))
+                    work_file="${QUEUE_FILE}.${WORK_COUNTER}.work"
+                    mv "$QUEUE_FILE" "$work_file"
+                    nudge
+                    ;;
+            esac
+        fi
+    done
+) &
+READER_PID=$!
 
-while IFS= read -r line <&3; do
-    case "$line" in
-        *drm*|*button/lid*)
-            apply_layout
-            ;;
-    esac
+# Main event loop yielding via POSIX wait
+while [ "$STOP_DAEMON" -eq 0 ] && [ -p "$EVENT_FIFO" ]; do
+    wait "$READER_PID" 2>/dev/null
 done
+
+cleanup

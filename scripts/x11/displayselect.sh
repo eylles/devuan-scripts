@@ -18,6 +18,13 @@ _false=1
 # value: 2
 _error=2
 
+# menu program to use
+menu_bin="dmenu"
+# menu program arguments
+menu_args="-i"
+# menu program prompt argument
+menu_argp="-p"
+
 VERBOSE="$_false"
 
 while [ "$#" -gt 0 ]; do
@@ -39,13 +46,33 @@ done
 DATA_DIR="${XDG_DATA_HOME:-${HOME}/.local/share}/displayselect"
 CONF_DIR="${XDG_CONFIG_HOME:-${HOME}/.config}/displayselect"
 
+config="${CONF_DIR}/config.rc"
+
 if [ -n "${XDG_RUNTIME_DIR:-}" ] && [ -n "${XDG_SESSION_ID:-}" ]; then
     RUNTIME_DIR="${XDG_RUNTIME_DIR}/display/${XDG_SESSION_ID}"
 else
     RUNTIME_DIR="${XDG_RUNTIME_DIR:-/tmp}/displayselect"
 fi
 
-mkdir -p "$DATA_DIR" "$RUNTIME_DIR"
+mkdir -p "$DATA_DIR" "$RUNTIME_DIR" "$CONF_DIR"
+
+if [ -r "$config" ]; then
+    . "$config"
+else
+        cat << __HEREDOC__ > "$config"
+# vim: ft=sh
+# displayselect config file
+
+# interactive menu configs
+
+# menu program binary to use
+menu_bin="$menu_bin"
+# menu program arguments
+menu_args="$menu_args"
+# menu program prompt argument
+menu_argp="$menu_argp"
+__HEREDOC__
+fi
 
 # Probe xrandr once
 allposs=$(xrandr -q | grep "connected")
@@ -372,23 +399,30 @@ restore_multi() {
     esac
 }
 
-# --- Interactive dmenu functions ---
+# --- Interactive menu functions ---
+
+# selection menu wrapper
+# Usage: <lines to select from> | run_menu "prompt"
+run_menu () {
+    # shellcheck disable=SC2086
+    $menu_bin $menu_args "$menu_argp" "$1"
+}
 
 # Usage: twoscreen <exclude_internal: $_true|$_false>
 twoscreen() {
     exclude_internal="${1:-$_false}"
     elig=$(get_eligible_screens "$exclude_internal")
 
-    mirror=$(printf "no\nyes" | dmenu -i -p "Mirror displays?")
+    mirror=$(printf "no\nyes" | run_menu "Mirror displays?")
     if [ "$mirror" = "yes" ]; then
-        opt=$(printf '%s\n' "$elig" | dmenu -i -p "Optimize resolution for:")
+        opt=$(printf '%s\n' "$elig" | run_menu "Optimize resolution for:")
         [ -z "$opt" ] && exit "$_false"
         apply_mirror "$opt" "$exclude_internal" "$_true"
     else
-        primary=$(printf '%s\n' "$elig" | dmenu -i -p "Select primary display:")
+        primary=$(printf '%s\n' "$elig" | run_menu "Select primary display:")
         [ -z "$primary" ] && exit "$_false"
         secondary=$(printf '%s\n' "$elig" | grep -vx "$primary")
-        direction=$(printf "left\nright" | dmenu -i -p "What side of $primary should $secondary be on?")
+        direction=$(printf "left\nright" | run_menu "What side of $primary should $secondary be on?")
         [ -z "$direction" ] && exit "$_false"
         apply_primary_dual "$primary" "$direction" "$exclude_internal" "$_true"
     fi
@@ -399,13 +433,13 @@ morescreen() {
     exclude_internal="${1:-$_false}"
     elig=$(get_eligible_screens "$exclude_internal")
 
-    primary=$(printf '%s\n' "$elig" | dmenu -i -p "Select primary display:")
+    primary=$(printf '%s\n' "$elig" | run_menu "Select primary display:")
     [ -z "$primary" ] && exit "$_false"
-    secondary=$(printf '%s\n' "$elig" | grep -vx "$primary" | dmenu -i -p "Select secondary display:")
+    secondary=$(printf '%s\n' "$elig" | grep -vx "$primary" | run_menu "Select secondary display:")
     [ -z "$secondary" ] && exit "$_false"
-    direction=$(printf "left\nright" | dmenu -i -p "What side of $primary should $secondary be on?")
+    direction=$(printf "left\nright" | run_menu "What side of $primary should $secondary be on?")
     [ -z "$direction" ] && exit "$_false"
-    tertiary=$(printf '%s\n' "$elig" | grep -vx "$primary" | grep -vx "$secondary" | dmenu -i -p "Select third display:")
+    tertiary=$(printf '%s\n' "$elig" | grep -vx "$primary" | grep -vx "$secondary" | run_menu "Select third display:")
     [ -z "$tertiary" ] && exit "$_false"
 
     opp_dir=$(printf "left\nright" | grep -vx "$direction")
@@ -446,7 +480,7 @@ interactive_menu() {
     fi
     menu_opts=$(printf "%s\nmanual selection" "$menu_opts")
 
-    chosen=$(printf '%s\n' "$menu_opts" | dmenu -i -p "Select display arrangement:") || exit "$_true"
+    chosen=$(printf '%s\n' "$menu_opts" | run_menu "Select display arrangement:") || exit "$_true"
     case "$chosen" in
         "manual selection") arandr ; exit "$_true" ;;
         "multi-monitor") multimon "$_false" ;;

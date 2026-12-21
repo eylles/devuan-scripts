@@ -97,12 +97,12 @@ is_external_connected() {
 apply_layout() {
     if is_external_connected; then
         if [ "$(get_lid_state)" = "closed" ]; then
-            displayselect.sh multi internal-off
+            displayselect.sh -v multi internal-off
         else
-            displayselect.sh multi internal-on
+            displayselect.sh -v multi internal-on
         fi
     else
-        displayselect.sh single internal
+        displayselect.sh -v single internal
     fi
 }
 

@@ -18,6 +18,24 @@ _false=1
 # value: 2
 _error=2
 
+VERBOSE="$_false"
+
+while [ "$#" -gt 0 ]; do
+    case "$1" in
+        -v|--verbose)
+            VERBOSE="$_true"
+            shift
+            ;;
+        --)
+            shift
+            break
+            ;;
+        *)
+            break
+            ;;
+    esac
+done
+
 DATA_DIR="${XDG_DATA_HOME:-${HOME}/.local/share}/displayselect"
 CONF_DIR="${XDG_CONFIG_HOME:-${HOME}/.config}/displayselect"
 
@@ -96,11 +114,16 @@ get_off_args() {
     done
 }
 
-# Usage: save_state <state_file> <args...>
-save_state() {
+# Usage: emit_state <state_file> <save_flag: $_true|$_false> <args...>
+emit_state() {
     file="$1"
-    shift
-    printf '%s\n' "$*" > "${DATA_DIR}/${file}"
+    save_flag="$2"
+    shift 2
+
+    [ "$save_flag" -eq "$_true" ] && printf '%s\n' "$*" > "${DATA_DIR}/${file}"
+    if [ "$VERBOSE" -eq "$_true" ]; then
+        printf '[%s] %s: [%s] %s\n' "$(date +'%Y-%m-%d %H:%M:%S')" "${0##*/}" "$file" "$*"
+    fi
 }
 
 postrun() {
@@ -119,7 +142,7 @@ apply_single() {
     off_args=$(get_off_args "$target")
     # shellcheck disable=SC2086
     xrandr --output "$target" --primary --auto --scale 1.0x1.0 $off_args
-    [ "$save_flag" -eq "$_true" ] && save_state "single" "single" "$target"
+    emit_state "single" "$save_flag" "single" "$target"
     return "$_true"
 }
 
@@ -151,11 +174,9 @@ apply_primary_dual() {
            --output "$secondary" --"${direction}-of" "$primary" --auto --scale 1.0x1.0 \
            $off_args
 
-    if [ "$save_flag" -eq "$_true" ]; then
-        state_name="dual"
-        [ "$exclude_internal" -eq "$_true" ] && state_name="dual_ext"
-        save_state "$state_name" "extend" "$primary" "$secondary" "$direction"
-    fi
+    state_name="dual"
+    [ "$exclude_internal" -eq "$_true" ] && state_name="dual_ext"
+    emit_state "$state_name" "$save_flag" "extend" "$primary" "$secondary" "$direction"
     return "$_true"
 }
 
@@ -190,11 +211,9 @@ apply_primary_triple() {
            --output "$tertiary" --"${opp_dir}-of" "$primary" --auto --scale 1.0x1.0 \
            $off_args
 
-    if [ "$save_flag" -eq "$_true" ]; then
-        state_name="triple"
-        [ "$exclude_internal" -eq "$_true" ] && state_name="triple_ext"
-        save_state "$state_name" "$primary" "$secondary" "$tertiary" "$direction" "$opp_dir"
-    fi
+    state_name="triple"
+    [ "$exclude_internal" -eq "$_true" ] && state_name="triple_ext"
+    emit_state "$state_name" "$save_flag" "$primary" "$secondary" "$tertiary" "$direction" "$opp_dir"
     return "$_true"
 }
 
@@ -251,11 +270,9 @@ apply_mirror() {
            --output "$other_target" --auto --same-as "$opt_target" --scale "${scale_x}x${scale_y}" \
            $off_args
 
-    if [ "$save_flag" -eq "$_true" ]; then
-        state_name="dual"
-        [ "$exclude_internal" -eq "$_true" ] && state_name="dual_ext"
-        save_state "$state_name" "mirror" "$opt_target" "$other_target"
-    fi
+    state_name="dual"
+    [ "$exclude_internal" -eq "$_true" ] && state_name="dual_ext"
+    emit_state "$state_name" "$save_flag" "mirror" "$opt_target" "$other_target"
     return "$_true"
 }
 
@@ -295,8 +312,9 @@ restore_dual() {
 restore_triple() {
     exclude_internal="${1:-$_false}"
     elig=$(get_eligible_screens "$exclude_internal")
-    state_file="${DATA_DIR}/triple"
-    [ "$exclude_internal" -eq "$_true" ] && state_file="${DATA_DIR}/triple_ext"
+    state_name="triple"
+    [ "$exclude_internal" -eq "$_true" ] && state_name="triple_ext"
+    state_file="${DATA_DIR}/${state_name}"
 
     if [ -r "$state_file" ]; then
         set -- $(cat "$state_file")
@@ -315,6 +333,7 @@ restore_triple() {
                    --output "$s_out" --"${dir}-of" "$p_out" --auto --scale 1.0x1.0 \
                    --output "$t_out" --"${opp_dir}-of" "$p_out" --auto --scale 1.0x1.0 \
                    $off_args
+            emit_state "$state_name" "$_false" "$p_out" "$s_out" "$t_out" "$dir" "$opp_dir"
             return "$_true"
         fi
     fi
@@ -399,7 +418,7 @@ morescreen() {
 
     state_name="triple"
     [ "$exclude_internal" -eq "$_true" ] && state_name="triple_ext"
-    save_state "$state_name" "$primary" "$secondary" "$tertiary" "$direction" "$opp_dir"
+    emit_state "$state_name" "$_true" "$primary" "$secondary" "$tertiary" "$direction" "$opp_dir"
 }
 
 # Usage: multimon <exclude_internal: $_true|$_false>
@@ -445,15 +464,15 @@ case "${1:-}" in
         interactive_menu
         ;;
     single)
-        [ -z "${2:-}" ] && { printf 'Usage: %s single <internal|external>\n' "$0" >&2; exit "$_error"; }
+        [ -z "${2:-}" ] && { printf 'Usage: %s [-v] single <internal|external>\n' "$0" >&2; exit "$_error"; }
         apply_single "$2" "$_true"
         ;;
     primary)
-        [ -z "${2:-}" ] && { printf 'Usage: %s primary <internal|external> [left|right]\n' "$0" >&2; exit "$_error"; }
+        [ -z "${2:-}" ] && { printf 'Usage: %s [-v] primary <internal|external> [left|right]\n' "$0" >&2; exit "$_error"; }
         apply_primary "$2" "${3:-right}" "$_false" "$_true"
         ;;
     mirror)
-        [ -z "${2:-}" ] && { printf 'Usage: %s mirror <internal|external>\n' "$0" >&2; exit "$_error"; }
+        [ -z "${2:-}" ] && { printf 'Usage: %s [-v] mirror <internal|external>\n' "$0" >&2; exit "$_error"; }
         apply_mirror "$2" "$_false" "$_true"
         ;;
     dual)
@@ -472,13 +491,13 @@ case "${1:-}" in
                 restore_multi "${2:-internal-on}"
                 ;;
             *)
-                printf 'Usage: %s multi [internal-on|internal-off]\n' "$0" >&2
+                printf 'Usage: %s [-v] multi [internal-on|internal-off]\n' "$0" >&2
                 exit "$_error"
                 ;;
         esac
         ;;
     *)
-        printf 'Usage: %s [single|primary|mirror|dual|triple|multi] [args...]\n' "$0" >&2
+        printf 'Usage: %s [-v|--verbose] [single|primary|mirror|dual|triple|multi] [args...]\n' "$0" >&2
         exit "$_error"
         ;;
 esac

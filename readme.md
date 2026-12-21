@@ -11,6 +11,7 @@ These are assorted scripts i use on devuan, the scripts span the following cathe
 | [wrappers](scripts/wrappers) | Scripts to wrap some commands. |
 | [initscripts](scripts/initscripts) | InitScripts for sysvinit. |
 | [sudo](scripts/sudo) | Scripts and configs for sudo. |
+| [x11](scripts/x11) | Scripts for use with x11. |
 
 
 mirrors

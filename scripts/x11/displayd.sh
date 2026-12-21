@@ -17,16 +17,15 @@ MY_NAME="${0##*/}"
 
 if [ -r "$MY_PID_FILE" ]; then
     INSTANCE_PID="$(cat "$MY_PID_FILE")"
-    if [ -n "$INSTANCE_PID" ] && [ "$MY_PID" -ne "$INSTANCE_PID" ]; then
+    if [ -n "$INSTANCE_PID" ] && [ "$MY_PID" -ne "$INSTANCE_PID" ] && kill -0 "$INSTANCE_PID" 2>/dev/null; then
         printf '[%s] %s %s: %s\n' "$(date +'%Y-%m-%d %H:%M:%S')" "$MY_NAME" "$MY_PID" \
-            "another instance of $MY_NAME with pid '$INSTANCE_PID' is already running!"
+            "another instance of $MY_NAME with pid '$INSTANCE_PID' is already running!" >&2
         exit 2
     fi
-else
-    printf '%s\n' "$MY_PID" > "$MY_PID_FILE"
-    printf '[%s] %s %s: %s\n' "$(date +'%Y-%m-%d %H:%M:%S')" "$MY_NAME" "$MY_PID" \
-        "started"
 fi
+
+printf '%s\n' "$MY_PID" > "$MY_PID_FILE"
+printf '[%s] %s %s: %s\n' "$(date +'%Y-%m-%d %H:%M:%S')" "$MY_NAME" "$MY_PID" "started"
 
 UDEV_PID=""
 ACPI_PID=""

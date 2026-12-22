@@ -51,6 +51,9 @@ register_device () {
 unregister_device () {
     bus="$1"
     dev_bus="$2"
+    if [ -e "/sys/bus/ddcci/drivers/ddcci-backlight/ddcci${bus}" ]; then
+        printf 'ddcci%s\n' "$bus" > /sys/bus/ddcci/drivers/ddcci-backlight/unbind 2>/dev/null
+    fi
     if [ -e "${dev_bus}/${bus}-0037" ]; then
         if printf '0x37\n' > "${dev_bus}/delete_device" 2>/dev/null; then
             rm -f "${RUNDIR}/${bus}.ddcci"

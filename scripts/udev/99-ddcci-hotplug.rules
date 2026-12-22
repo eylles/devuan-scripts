@@ -1,0 +1,2 @@
+# hotplug display rules
+ACTION=="change", SUBSYSTEM=="drm", ENV{HOTPLUG}=="1", RUN+="/bin/sh -c '/usr/local/sbin/ddcci-hotplug.sh &'"

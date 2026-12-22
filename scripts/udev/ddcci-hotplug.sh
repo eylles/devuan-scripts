@@ -1,6 +1,7 @@
 #!/bin/sh
 # /usr/local/sbin/ddcci-hotplug.sh
 
+PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
 LOCKDIR="/run/ddcci-hotplug.lock"
 RUNDIR="/run/ddcci-devices"
 

@@ -78,6 +78,9 @@ is_display_bus () {
     return 1
 }
 
+# Allow DRM connector status files to update after hotplug event
+sleep 1
+
 # Check if any external DRM connector (HDMI or DP) is currently connected
 external_connected=0
 for status_file in /sys/class/drm/card*-HDMI-*/status /sys/class/drm/card*-DP-*/status; do

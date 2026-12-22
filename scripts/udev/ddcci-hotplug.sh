@@ -23,11 +23,26 @@ unregister_device () {
     dev_bus="$2"
     if [ -e "${dev_bus}/${bus}-0037" ]; then
         if printf '0x37\n' > "${dev_bus}/delete_device" 2>/dev/null; then
-            rm "${RUNDIR}/${bus}.ddcci"
+            rm -f "${RUNDIR}/${bus}.ddcci"
         fi
     else
         rm -f "${RUNDIR}/${bus}.ddcci"
     fi
+}
+
+is_display_bus () {
+    dev_bus="$1"
+    parent_path="$(readlink -f "${dev_bus}/device" 2>/dev/null)"
+    case "$parent_path" in
+        */drm/*) return 0 ;;
+    esac
+
+    # Fallback check on adapter name for drivers that attach I2C directly to PCI
+    case "$(cat "${dev_bus}/name" 2>/dev/null)" in
+        AMDGPU*|i915*|xe*|nouveau*|*drm*|*DP*|*DDC*|*aux*) return 0 ;;
+    esac
+
+    return 1
 }
 
 # Check if any external DRM connector (HDMI or DP) is currently connected
@@ -51,11 +66,14 @@ if [ "$external_connected" -eq 1 ]; then
     # Allow DRM/I2C buses a brief moment to settle after hotplug
     sleep 1
 
-    # Force registration on 0x37 for active I2C buses if not already bound
+    # Force registration on 0x37 for active display I2C buses if not already bound
     for dev in /dev/i2c-*; do
         [ -c "$dev" ] || continue
         bus="${dev#/dev/i2c-}"
         sys_bus="/sys/bus/i2c/devices/i2c-${bus}"
+
+        # Skip non-display I2C buses (SMBus, touchpad, battery, etc.)
+        is_display_bus "$sys_bus" || continue
 
         # Skip if 0x37 is already registered (either by kernel or a previous run)
         [ -e "${sys_bus}/${bus}-0037" ] && continue
@@ -73,7 +91,7 @@ else
     for marker in "${RUNDIR}"/*.ddcci; do
         [ -e "$marker" ] || continue
         bus="${marker##*/}"               # ${bus}.ddcci
-        bus="${bus%.ddcci}"            # ${bus}
+        bus="${bus%.ddcci}"               # ${bus}
         sys_bus="/sys/bus/i2c/devices/i2c-${bus}"
 
         unregister_device "$bus" "$sys_bus"

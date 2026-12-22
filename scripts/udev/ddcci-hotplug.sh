@@ -1,0 +1,81 @@
+#!/bin/sh
+# /usr/local/sbin/ddcci-hotplug.sh
+
+LOCKDIR="/run/ddcci-hotplug.lock"
+RUNDIR="/run/ddcci-devices"
+
+# Prevent concurrent udev runs
+if ! mkdir "$LOCKDIR" 2>/dev/null; then
+    exit 0
+fi
+trap 'rmdir "$LOCKDIR"' EXIT
+
+register_device () {
+    bus="$1"
+    dev_bus="$2"
+    if printf 'ddcci 0x37\n' > "${dev_bus}/new_device" 2>/dev/null; then
+        : > "${RUNDIR}/${bus}.ddcci"
+    fi
+}
+
+unregister_device () {
+    bus="$1"
+    dev_bus="$2"
+    if [ -e "${dev_bus}/${bus}-0037" ]; then
+        if printf '0x37\n' > "${dev_bus}/delete_device" 2>/dev/null; then
+            rm "${RUNDIR}/${bus}.ddcci"
+        fi
+    else
+        rm -f "${RUNDIR}/${bus}.ddcci"
+    fi
+}
+
+# Check if any external DRM connector (HDMI or DP) is currently connected
+external_connected=0
+for status_file in /sys/class/drm/card*-HDMI-*/status /sys/class/drm/card*-DP-*/status; do
+    [ -r "$status_file" ] || continue
+    if [ "$(cat "$status_file")" = "connected" ]; then
+        external_connected=1
+        break
+    fi
+done
+
+if [ "$external_connected" -eq 1 ]; then
+    mkdir -p "$RUNDIR"
+
+    # Load modules if not already present
+    modprobe i2c-dev 2>/dev/null
+    modprobe ddcci 2>/dev/null
+    modprobe ddcci_backlight 2>/dev/null
+
+    # Allow DRM/I2C buses a brief moment to settle after hotplug
+    sleep 1
+
+    # Force registration on 0x37 for active I2C buses if not already bound
+    for dev in /dev/i2c-*; do
+        [ -c "$dev" ] || continue
+        bus="${dev#/dev/i2c-}"
+        sys_bus="/sys/bus/i2c/devices/i2c-${bus}"
+
+        # Skip if 0x37 is already registered (either by kernel or a previous run)
+        [ -e "${sys_bus}/${bus}-0037" ] && continue
+
+        if command -v i2cdetect >/dev/null 2>&1; then
+            if i2cdetect -y -r "$bus" 0x37 0x37 2>/dev/null | grep -q "37"; then
+                register_device "$bus" "$sys_bus"
+            fi
+        else
+            register_device "$bus" "$sys_bus"
+        fi
+    done
+else
+    # Only delete devices that this script manually instantiated
+    for marker in "${RUNDIR}"/*.ddcci; do
+        [ -e "$marker" ] || continue
+        bus="${marker##*/}"               # ${bus}.ddcci
+        bus="${bus%.ddcci}"            # ${bus}
+        sys_bus="/sys/bus/i2c/devices/i2c-${bus}"
+
+        unregister_device "$bus" "$sys_bus"
+    done
+fi

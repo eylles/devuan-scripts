@@ -13,9 +13,38 @@ trap 'rmdir "$LOCKDIR"' EXIT
 register_device () {
     bus="$1"
     dev_bus="$2"
-    if printf 'ddcci 0x37\n' > "${dev_bus}/new_device" 2>/dev/null; then
-        : > "${RUNDIR}/${bus}.ddcci"
-    fi
+    attempt=0
+
+    while [ "$attempt" -lt 4 ]; do
+        # Wake the monitor's DDC/CI brightness register if ddcutil is available
+        if command -v ddcutil >/dev/null 2>&1; then
+            ddcutil getvcp 10 --bus="$bus" >/dev/null 2>&1
+        fi
+
+        if printf 'ddcci 0x37\n' > "${dev_bus}/new_device" 2>/dev/null; then
+            : > "${RUNDIR}/${bus}.ddcci"
+            sleep 1
+
+            # If ddcci7 exists but ddcci_backlight failed with -EIO (-5), retry driver bind
+            if [ -e "/sys/bus/ddcci/devices/ddcci${bus}" ] && [ ! -e "/sys/class/backlight/ddcci${bus}" ]; then
+                printf 'ddcci%s\n' "$bus" > /sys/bus/ddcci/drivers/ddcci-backlight/bind 2>/dev/null
+                sleep 1
+            fi
+
+            if [ -e "/sys/class/backlight/ddcci${bus}" ]; then
+                return 0
+            fi
+
+            # Clean up failed attempt before retrying
+            printf '0x37\n' > "${dev_bus}/delete_device" 2>/dev/null
+            rm -f "${RUNDIR}/${bus}.ddcci"
+        fi
+
+        attempt=$((attempt + 1))
+        sleep 1
+    done
+
+    return 1
 }
 
 unregister_device () {

@@ -106,8 +106,9 @@ is_display_bus () {
     return 1
 }
 
+log "hotplug handler called, waiting for /sys/class/drm status files to update"
 # Allow DRM connector status files to update after hotplug event
-sleep 1
+sleep 5
 
 # Check if any external DRM connector (HDMI or DP) is currently connected
 external_connected=0
@@ -122,9 +123,9 @@ done
 log "hotplug event: external_connected=${external_connected}"
 
 if [ "$external_connected" -eq 1 ]; then
-    # Load modules on demand with delay=200 for slower DDC/CI scalers
+    # Load modules on demand with delay=800 for slower DDC/CI scalers
     modprobe i2c-dev 2>/dev/null
-    modprobe ddcci delay=200 2>/dev/null
+    modprobe ddcci delay=800 2>/dev/null
     modprobe ddcci_backlight 2>/dev/null
 
     # Allow DRM/I2C buses a brief moment to settle after hotplug

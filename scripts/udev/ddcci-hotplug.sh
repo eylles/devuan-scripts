@@ -4,6 +4,7 @@
 PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
 LOCKDIR="/run/ddcci-hotplug.lock"
 RUNDIR="/run/ddcci-devices"
+LOGFILE="${RUNDIR}/hotplug.log"
 
 # Prevent concurrent udev runs
 if ! mkdir "$LOCKDIR" 2>/dev/null; then
@@ -11,32 +12,44 @@ if ! mkdir "$LOCKDIR" 2>/dev/null; then
 fi
 trap 'rmdir "$LOCKDIR"' EXIT
 
+mkdir -p "$RUNDIR"
+
+log () {
+    printf '%s %s\n' "$(date '+%Y-%m-%d %H:%M:%S')" "$*" >> "$LOGFILE"
+}
+
 register_device () {
     bus="$1"
     dev_bus="$2"
     attempt=0
 
     while [ "$attempt" -lt 4 ]; do
+        attempt_num=$((attempt + 1))
+
         # Instantiate 0x37 if not already registered
         if [ ! -e "${dev_bus}/${bus}-0037" ]; then
             if printf 'ddcci 0x37\n' > "${dev_bus}/new_device" 2>/dev/null; then
                 : > "${RUNDIR}/${bus}.ddcci"
+                log "i2c-${bus}: instantiated 0x37 (attempt ${attempt_num})"
                 sleep 1
             fi
         fi
 
         # If ddcci device exists but ddcci_backlight hasn't bound yet, retry bind directly
         if [ -e "/sys/bus/ddcci/devices/ddcci${bus}" ] && [ ! -e "/sys/class/backlight/ddcci${bus}" ]; then
+            log "i2c-${bus}: retrying ddcci-backlight bind (attempt ${attempt_num})"
             printf 'ddcci%s\n' "$bus" > /sys/bus/ddcci/drivers/ddcci-backlight/bind 2>/dev/null
             sleep 1
         fi
 
         if [ -e "/sys/class/backlight/ddcci${bus}" ]; then
+            log "i2c-${bus}: backlight /sys/class/backlight/ddcci${bus} ready"
             return 0
         fi
 
         # Only delete and recreate 0x37 if the parent ddcci device itself failed to probe
         if [ ! -e "/sys/bus/ddcci/devices/ddcci${bus}" ] && [ -e "${dev_bus}/${bus}-0037" ]; then
+            log "i2c-${bus}: parent ddcci${bus} missing, deleting 0x37 to retry"
             printf '0x37\n' > "${dev_bus}/delete_device" 2>/dev/null
             rm -f "${RUNDIR}/${bus}.ddcci"
         fi
@@ -45,6 +58,7 @@ register_device () {
         sleep 1
     done
 
+    log "i2c-${bus}: failed to register backlight after 4 attempts"
     return 1
 }
 
@@ -53,13 +67,18 @@ unregister_device () {
     dev_bus="$2"
     if [ -e "/sys/bus/ddcci/drivers/ddcci-backlight/ddcci${bus}" ]; then
         printf 'ddcci%s\n' "$bus" > /sys/bus/ddcci/drivers/ddcci-backlight/unbind 2>/dev/null
+        log "i2c-${bus}: unbound ddcci${bus} from ddcci-backlight"
     fi
     if [ -e "${dev_bus}/${bus}-0037" ]; then
         if printf '0x37\n' > "${dev_bus}/delete_device" 2>/dev/null; then
             rm -f "${RUNDIR}/${bus}.ddcci"
+            log "i2c-${bus}: deleted 0x37 and removed marker"
+        else
+            log "i2c-${bus}: failed to delete 0x37"
         fi
     else
         rm -f "${RUNDIR}/${bus}.ddcci"
+        log "i2c-${bus}: device already absent, removed stale marker"
     fi
 }
 
@@ -91,9 +110,9 @@ for status_file in /sys/class/drm/card*-HDMI-*/status /sys/class/drm/card*-DP-*/
     fi
 done
 
-if [ "$external_connected" -eq 1 ]; then
-    mkdir -p "$RUNDIR"
+log "hotplug event: external_connected=${external_connected}"
 
+if [ "$external_connected" -eq 1 ]; then
     # Load modules on demand with delay=200 for slower DDC/CI scalers
     modprobe i2c-dev 2>/dev/null
     modprobe ddcci delay=200 2>/dev/null
@@ -111,11 +130,12 @@ if [ "$external_connected" -eq 1 ]; then
         # Skip non-display I2C buses (SMBus, touchpad, battery, etc.)
         is_display_bus "$sys_bus" || continue
 
-        # skip devices with registered backlight subdirs
+        # Skip devices with registered backlight subdirs
         [ -e "/sys/class/backlight/ddcci${bus}" ] && continue
 
         if command -v i2cdetect >/dev/null 2>&1; then
             if i2cdetect -y -r "$bus" 0x37 0x37 2>/dev/null | grep -q "37"; then
+                log "i2c-${bus}: detected 0x37 response"
                 register_device "$bus" "$sys_bus"
             fi
         else

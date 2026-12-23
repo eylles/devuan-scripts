@@ -14,6 +14,11 @@ trap 'rmdir "$LOCKDIR"' EXIT
 
 mkdir -p "$RUNDIR"
 
+# Keep log under 500 lines
+if [ -f "$LOGFILE" ] && [ "$(wc -l < "$LOGFILE")" -ge 500 ]; then
+    tail -n 250 "$LOGFILE" > "${LOGFILE}.tmp" && mv -f "${LOGFILE}.tmp" "$LOGFILE"
+fi
+
 log () {
     printf '%s %s\n' "$(date '+%Y-%m-%d %H:%M:%S')" "$*" >> "$LOGFILE"
 }

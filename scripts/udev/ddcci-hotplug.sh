@@ -26,9 +26,11 @@ log () {
 register_device () {
     bus="$1"
     dev_bus="$2"
+    max_attempts=5
     attempt=0
+    seconds=1
 
-    while [ "$attempt" -lt 4 ]; do
+    while [ "$attempt" -lt "$max_attempts" ]; do
         attempt_num=$((attempt + 1))
 
         # Instantiate 0x37 if not already registered
@@ -36,7 +38,7 @@ register_device () {
             if printf 'ddcci 0x37\n' > "${dev_bus}/new_device" 2>/dev/null; then
                 : > "${RUNDIR}/${bus}.ddcci"
                 log "i2c-${bus}: instantiated 0x37 (attempt ${attempt_num})"
-                sleep 1
+                sleep "$seconds"
             fi
         fi
 
@@ -44,7 +46,7 @@ register_device () {
         if [ -e "/sys/bus/ddcci/devices/ddcci${bus}" ] && [ ! -e "/sys/class/backlight/ddcci${bus}" ]; then
             log "i2c-${bus}: retrying ddcci-backlight bind (attempt ${attempt_num})"
             printf 'ddcci%s\n' "$bus" > /sys/bus/ddcci/drivers/ddcci-backlight/bind 2>/dev/null
-            sleep 1
+            sleep "$seconds"
         fi
 
         if [ -e "/sys/class/backlight/ddcci${bus}" ]; then
@@ -60,10 +62,12 @@ register_device () {
         fi
 
         attempt=$((attempt + 1))
-        sleep 1
+        seconds=$((seconds + attempt))
+        log "increasing sleep seconds to '$seconds' for next attempt"
+        sleep "$seconds"
     done
 
-    log "i2c-${bus}: failed to register backlight after 4 attempts"
+    log "i2c-${bus}: failed to register backlight after $max_attempts attempts"
     return 1
 }
 

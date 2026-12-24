@@ -7,4 +7,4 @@ PREFIX = /etc
 # initscript location
 INITSCRIPT_LOC = $(PREFIX)/init.d
 # config file location
-CONFIG_LOC = $(PREFIX)/default/
+CONFIG_LOC = $(PREFIX)/default

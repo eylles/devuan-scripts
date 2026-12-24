@@ -2,7 +2,7 @@
 
 PREFIX = /etc
 INITSCRIPT_LOC = $(PREFIX)/init.d
-CONFIG_LOC = $(PREFIX)/default/
+CONFIG_LOC = $(PREFIX)/default
 
 include config.mk
 

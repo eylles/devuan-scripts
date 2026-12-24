@@ -22,7 +22,11 @@ else
     RUNTIME_DIR="${XDG_RUNTIME_DIR:-/tmp}/displayselect"
 fi
 
+CONF_DIR="${XDG_CONFIG_HOME:-${HOME}/.config}/displayd"
+hooks_file="${CONF_DIR}/hooks.sh"
+
 mkdir -p "$RUNTIME_DIR"
+mkdir -p "$CONF_DIR"
 EVENT_FIFO="${RUNTIME_DIR}/displayd.fifo"
 QUEUE_FILE="${RUNTIME_DIR}/queue"
 MY_PID_FILE="${RUNTIME_DIR}/displayd.pid"
@@ -103,6 +107,9 @@ apply_layout() {
         fi
     else
         displayselect.sh -v single internal
+    fi
+    if [ -r "$hooks_file" ]; then
+        . "$hooks_file"
     fi
 }
 

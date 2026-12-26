@@ -16,7 +16,7 @@ keyring, useful if you do not run a full fledged desktop environment, able to us
 installed by either apt or pip/pipx.
 
 
-## ytdl
+## [ytdl](ytdl)
 
 A wrapper for yt-dlp to automatically get the cookies from the default web browser and running
 keyring, useful if you do not run a full fledged desktop environment, able to use the binary
@@ -31,7 +31,7 @@ have something in the expected location then link the script to `/usr/bin/ssh-as
 Configuration is a regular rofi config.rasi file located at:
 `${XDG_CONFIG_HOME:-$HOME/.config}/rofi-askpass/config.rasi`
 
-## authenticator.sh
+## [authenticator](authenticator)
 
 A shallow wrapper for a totp authentication program, a .desktop file `authenticator.desktop` is
 provided, the desktop file launchs specifically this script, the script itself is very agnostic to
@@ -40,7 +40,7 @@ it is geared towards working with the provided cotp-wrap script.
 Configuration is a key val file located at:
 `${XDG_CONFIG_HOME:-${HOME}/.config}/totp-authenticator/configrc`
 
-## type-decoded-qr
+## [type-decoded-qr](authenticator)
 A utility wrapping over zbarimg (from zbar-tools) and a text typing tool (xdotool in x11 wtype in
 wayland), you give it an image containing a qr code as argument, it decodes the qr code, waits some
 seconds (configurable amount) for you to focus on the desired window and then starts typing the
@@ -48,7 +48,7 @@ decoded text.
 Configuration located at:
 "${XDG_config_file_HOME:-${HOME}/.config}/type-decoded-qr/configrc"
 
-## cotp-wrap
+## [cotp-wrap](authenticator)
 
 A wrapper for cotp. The cotp program is great for a TUI totp authenticator, but it has some annoying
 well not features but rather quirks of configuration and usability which may make it annoying to use

@@ -1,6 +1,6 @@
-###################################
-# remapd build time configuration #
-###################################
+############################
+# build time configuration #
+############################
 
 # installation prefix
 PREFIX = /usr/local

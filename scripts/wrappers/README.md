@@ -22,7 +22,7 @@ A wrapper for yt-dlp to automatically get the cookies from the default web brows
 keyring, useful if you do not run a full fledged desktop environment, able to use the binary
 installed by either apt or pip/pipx.
 
-## rofi-askpass
+## [rofi-askpass](rofi-askpass)
 
 A wrapper for using rofi as a SUDO_ASKPASS provider, just copy to somewhere in your path, ideally in
 `/usr/local/bin` and set the SUDO_ASKPASS var, if you want to keep in with debian convention and

@@ -41,6 +41,8 @@ if [ -r "$MY_PID_FILE" ]; then
         printf '[%s] %s %s: %s\n' "$(date +'%Y-%m-%d %H:%M:%S')" "$MY_NAME" "$MY_PID" \
             "another instance of $MY_NAME with pid '$INSTANCE_PID' is already running!" >&2
         exit "$_error"
+    else
+        DISPLAYD_RELOADED="$_true"
     fi
 fi
 
@@ -173,12 +175,8 @@ trap 'handle_reload' HUP USR2
 rm -f "$EVENT_FIFO"
 mkfifo -m 600 "$EVENT_FIFO"
 
-# Apply initial state on fresh startup (skip redundant flicker on HUP/USR2 reload)
-if [ "${DISPLAYD_RELOADED:-$_false}" -ne "$_true" ]; then
-    sleep 0.5
-    apply_layout
-fi
-unset DISPLAYD_RELOADED
+sleep 0.5
+apply_layout
 
 # Start hardware monitors as direct children so $! captures their exact PIDs
 udevadm monitor --udev --subsystem-match=drm </dev/null >"$EVENT_FIFO" 2>/dev/null &
@@ -218,7 +216,6 @@ trap - EXIT INT TERM QUIT HUP USR1 USR2
 cleanup_resources
 
 if [ "$DAEMON_STATE" -eq "$STATE_RELOAD" ]; then
-    export DISPLAYD_RELOADED="$_true"
     exec "$0" "$@"
 fi
 

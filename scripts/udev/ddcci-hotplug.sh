@@ -26,7 +26,7 @@ log () {
 register_device () {
     bus="$1"
     dev_bus="$2"
-    max_attempts=5
+    max_attempts=25
     attempt=0
     seconds=1
 
@@ -125,7 +125,7 @@ log "hotplug event: external_connected=${external_connected}"
 if [ "$external_connected" -eq 1 ]; then
     # Load modules on demand with delay=800 for slower DDC/CI scalers
     modprobe i2c-dev 2>/dev/null
-    modprobe ddcci delay=800 2>/dev/null
+    modprobe ddcci 2>/dev/null
     modprobe ddcci_backlight 2>/dev/null
 
     # Allow DRM/I2C buses a brief moment to settle after hotplug

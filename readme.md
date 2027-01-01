@@ -2,7 +2,7 @@
 
 These are assorted scripts i use on devuan, the scripts span the following cathegories:
 
-| Cathegory | Comments |
+| Category | Comments |
 | :--  | :--      |
 | [apt](scripts/apt) | Scripts for apt and package management. |
 | [cronjobs](scripts/cronjobs) | Scripts for cronjobs. |

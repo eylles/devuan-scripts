@@ -35,7 +35,7 @@ Configuration is a regular rofi config.rasi file located at:
 
 A shallow wrapper for a totp authentication program, a .desktop file `authenticator.desktop` is
 provided, the desktop file launchs specifically this script, the script itself is very agnostic to
-the actual totp program as it can work with either a GUI or TUI program, even custom scripts, altho
+the actual totp program as it can work with either a GUI or TUI program, even custom scripts, although
 it is geared towards working with the provided cotp-wrap script.
 Configuration is a key val file located at:
 `${XDG_CONFIG_HOME:-${HOME}/.config}/totp-authenticator/configrc`
@@ -67,7 +67,7 @@ enter your desired password, run cotp for the first time and enter your chosen p
 if you run cotp-wrap it will require the password.
 
 To actually add an OTP code there are many ways but the one that has worked for me has been to use
-OTP QR codes, say like the ones you get from github, gitlab, microsoft, etc... altho cotp can render
+OTP QR codes, say like the ones you get from github, gitlab, microsoft, etc... although cotp can render
 the QR code in the TUI it has no native way to import a QR code, my recommendation is to just
 leverage the type-decoded-qr utility to enter the uri in the entry dialog provided by running:
 ```sh
